@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Symbar - Accents & Symbols Made Easy",
   "short_name": "Symbar",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "author": "Mohammad Anwar",
   "description": "Type accents, symbols, arrows and special characters on any page. Click one and it goes where your cursor is.",
   "offline_enabled": true,

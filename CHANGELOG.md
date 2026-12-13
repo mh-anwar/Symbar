@@ -1,0 +1,58 @@
+# Changelog
+
+## 2.1.0 (2026-12-13)
+
+Symbols now go straight into the text box you're typing in, and Symbar no
+longer needs access to every website.
+
+### New
+
+- Clicking a symbol types it where your cursor is (inputs, text areas, rich
+  editors like Gmail, and editors inside same-site frames), with undo working
+  as usual. If there's no text box, or it's inside another site's frame, the
+  symbol is copied and the bar tells you to paste.
+- Keyboard shortcut: Alt+Shift+S (Ctrl+Shift+S on Mac) opens the bar with
+  search ready. Type a name, press Enter, and it's typed. Arrow keys move
+  between symbols, Esc closes and puts you back where you were. Change the
+  key in Settings.
+- Search by plain names: "e acute", "c cedilla", "degree", "em dash",
+  "squared". Accents in names don't matter ("trema" or "tréma").
+- More symbols: lower case French letters (2.0 only had capitals),
+  Portuguese, Italian, a "More accents" set (Nordic, Polish, Czech, Turkish,
+  Romanian, Hungarian), superscript and subscript digits, dashes and quotes.
+- The bar opens on the set you used last, and on a real set the first time
+  instead of an empty Recent list.
+- Firefox support (140 and newer).
+- Report a bug from Settings, and an optional anonymous usage stats switch
+  (see PRIVACY.md).
+
+### Fixed
+
+- Clicking the icon on a page Symbar can't run on (new tab, browser pages,
+  the web stores) did nothing. It now opens a page explaining why, with a box
+  to try it in.
+- Search matched almost anything containing the typed letters ("é" found Ä,
+  Ë, Ï, Ü), and found nothing for two words like "e acute".
+- Reinstalling with browser sync on wiped your custom symbols and recent list.
+- Clicking the icon while the bar was minimized closed it instead of bringing
+  it back. Esc now closes it.
+- Websites' own CSS could restyle or break the bar; it's now fully separate
+  from the page.
+- The quick popup covered the field above the one you clicked into; it now
+  sits beside the box when there's room. It also types instead of copying.
+
+### Changed
+
+- Permissions: no more "Read and change all your data on all websites" or
+  "Read your browsing history" at install. Symbar runs only on the tab where
+  you click it (activeTab). The quick popup, which has to run on every page,
+  asks for that access when you turn it on.
+- Websites can no longer tell Symbar is installed by loading its files (it
+  has no web-accessible files any more).
+- Plainer look for the bar, Settings and the welcome page.
+- Uninstalling opens a short goodbye page instead of a Google Form.
+
+## 2.0.0
+
+- Symbol categories, search, custom symbols, recently used, quick popup
+  (beta), dark mode, new settings and welcome pages.
