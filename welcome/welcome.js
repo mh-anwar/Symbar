@@ -1,6 +1,4 @@
-// Welcome page: a practice box with the real toolbar, the shortcut, and the
-// usage stats switch (shown here so nothing is sent before you've seen it).
-import { wireUsageStatsSwitch } from '../lib/usage-stats-switch.js';
+// Welcome page: a practice box with the real toolbar, and the shortcut.
 import { currentShortcut, wirePageToolbar } from '../lib/page-toolbar.js';
 
 const api = globalThis.browser ?? globalThis.chrome;
@@ -18,7 +16,6 @@ api.storage.sync.get('mode').then((data) => {
   document.body.classList.toggle('light', data.mode === 'light');
 });
 
-wireUsageStatsSwitch($('usage_switch'));
 wirePageToolbar();
 
 currentShortcut().then((key) => {

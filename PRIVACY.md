@@ -43,10 +43,17 @@ anonymous events to PostHog (US servers):
 Each install gets a random ID that isn't linked to you or anything else. IP
 addresses are discarded and no location is looked up. Never sent: which
 symbols you use, your custom symbols, anything you type, or the sites you
-visit. Nothing is sent until the "Share anonymous usage stats" switch has
-been shown to you (on the welcome page or in Settings), and you can turn it
-off there at any time. On Firefox it follows Firefox's own "technical and
-interaction data" choice, which you can also change in about:addons.
+visit.
+
+Usage stats are on by default. On Chrome and Edge, the install event is sent
+when you install Symbar and the daily ping from then on; if you're updating
+from a version that sent nothing, they start with the update. You can turn
+them off at any time with the "Share anonymous usage stats" switch in
+Settings; once off, nothing more is sent, and updates keep it off. On Firefox
+they follow Firefox's own "technical and interaction data" choice, which
+Firefox shows when you install and which you can change in about:addons or
+with the same switch: nothing is sent unless it's allowed there. Copies loaded
+unpacked for development never send anything.
 
 ## Third parties
 

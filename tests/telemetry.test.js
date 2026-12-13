@@ -1,13 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   ALLOWED_PROPS,
-  TELEMETRY_DISCLOSED_KEY,
   TELEMETRY_KEY,
   buildEvent,
   goodbyeUrl,
   handleTelemetryInstalled,
   isTelemetryEnabled,
-  markTelemetryDisclosed,
   maybeSendDailyPing,
   setTelemetryEnabled,
   updateUninstallUrl,
@@ -69,41 +67,105 @@ describe('what is sent', () => {
   });
 });
 
+/** Make the stand-in Firefox, with its data collection choice (null: Firefox before 140). */
+function asFirefox(choice) {
+  chrome.runtime.getBrowserInfo = async () => ({ name: 'Firefox' });
+  chrome.permissions.getAll = async () =>
+    choice === null
+      ? { origins: [], permissions: [] }
+      : { origins: [], permissions: [], data_collection: choice ? ['technicalAndInteraction'] : [] };
+}
+
 describe('consent', () => {
-  it('fresh install: on, but nothing is sent until the switch was shown', async () => {
+  it('fresh install: on, sends the install event at once, then the daily ping', async () => {
     await handleTelemetryInstalled('install');
     expect(await isTelemetryEnabled()).toBe(true);
-    await maybeSendDailyPing('2026-12-13', async () => ({}));
-    expect(fetchMock).not.toHaveBeenCalled();
-    await markTelemetryDisclosed();
+    expect(sent().map((b) => b.event)).toEqual(['extension_installed']);
+    const state = (await chrome.storage.local.get(TELEMETRY_KEY))[TELEMETRY_KEY];
+    expect(state.installPending).toBeUndefined();
+    expect(sent()[0].distinct_id).toBe(state.id);
+
     await maybeSendDailyPing('2026-12-13', async () => ({ inserts_yesterday: 1 }));
     expect(sent().map((b) => b.event)).toEqual(['extension_installed', 'daily_ping']);
+    expect(sent()[1].properties.inserts_yesterday).toBe(1);
     // once a day
     await maybeSendDailyPing('2026-12-13', async () => ({}));
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
-  it('switched off: nothing is sent', async () => {
+  it('a failed install send is held and goes out with the next ping', async () => {
+    fetchMock.mockResolvedValueOnce(new Response('', { status: 500 }));
     await handleTelemetryInstalled('install');
+    const state = (await chrome.storage.local.get(TELEMETRY_KEY))[TELEMETRY_KEY];
+    expect(state.installPending).toBe(true);
+    await maybeSendDailyPing('2026-12-13', async () => ({}));
+    expect(sent().map((b) => b.event)).toEqual(['extension_installed', 'extension_installed', 'daily_ping']);
+  });
+
+  it('switched off: nothing is sent', async () => {
     await setTelemetryEnabled(false);
+    await handleTelemetryInstalled('install');
     await maybeSendDailyPing('2026-12-13', async () => ({}));
     expect(fetchMock).not.toHaveBeenCalled();
+    expect(await isTelemetryEnabled()).toBe(false);
   });
 
   it('unpacked (development) installs never send', async () => {
     chrome.management.installType = 'development';
     await handleTelemetryInstalled('install');
-    await markTelemetryDisclosed();
     await maybeSendDailyPing('2026-12-13', async () => ({}));
+    await handleTelemetryInstalled('update', '2.0.0');
     expect(fetchMock).not.toHaveBeenCalled();
   });
+});
 
-  it('updating from 2.0 (which sent nothing) starts on but waits to be shown', async () => {
+describe('updates', () => {
+  it('updating from 2.0 (which sent nothing) starts on and reports the update', async () => {
     await handleTelemetryInstalled('update', '2.0.0');
     expect(await isTelemetryEnabled()).toBe(true);
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(sent().map((b) => b.event)).toEqual(['extension_updated']);
+    expect(sent()[0].properties.previous_version).toBe('2.0.0');
     const state = (await chrome.storage.local.get(TELEMETRY_KEY))[TELEMETRY_KEY];
     expect(state.installPending).toBeUndefined();
+    await maybeSendDailyPing('2026-12-13', async () => ({}));
+    expect(sent().map((b) => b.event)).toEqual(['extension_updated', 'daily_ping']);
+  });
+
+  it('an explicit off is kept across updates', async () => {
+    await setTelemetryEnabled(false);
+    await handleTelemetryInstalled('update', '2.0.0');
+    await maybeSendDailyPing('2026-12-13', async () => ({}));
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(await isTelemetryEnabled()).toBe(false);
+  });
+});
+
+describe('Firefox', () => {
+  it('140+: sends when Firefox\'s technical and interaction data choice is on', async () => {
+    asFirefox(true);
+    await handleTelemetryInstalled('install');
+    await maybeSendDailyPing('2026-12-13', async () => ({}));
+    expect(sent().map((b) => b.event)).toEqual(['extension_installed', 'daily_ping']);
+    expect(sent()[0].properties.browser).toBe('firefox');
+  });
+
+  it('140+: sends nothing when that choice is off, whatever is stored', async () => {
+    asFirefox(false);
+    await handleTelemetryInstalled('install');
+    await maybeSendDailyPing('2026-12-13', async () => ({}));
+    await handleTelemetryInstalled('update', '2.0.0');
+    expect(fetchMock).not.toHaveBeenCalled();
+    await updateUninstallUrl();
+    expect(chrome.runtime.uninstallUrl).not.toContain('id=');
+  });
+
+  it('before 140: on by default like Chrome, and an explicit off wins', async () => {
+    asFirefox(null);
+    await handleTelemetryInstalled('install');
+    expect(sent().map((b) => b.event)).toEqual(['extension_installed']);
+    await setTelemetryEnabled(false);
+    await maybeSendDailyPing('2026-12-13', async () => ({}));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -117,11 +179,10 @@ describe('uninstall page', () => {
     );
   });
 
-  it('includes the install id only when usage stats are on and were shown', async () => {
-    await handleTelemetryInstalled('install');
+  it('includes the install id only when usage stats are on', async () => {
     await updateUninstallUrl();
     expect(chrome.runtime.uninstallUrl).toBe('https://mohammadanwar.dev/extensions/symbar/goodbye?v=2.1.0&b=chrome');
-    await chrome.storage.local.set({ [TELEMETRY_DISCLOSED_KEY]: true });
+    await handleTelemetryInstalled('install');
     await updateUninstallUrl();
     const id = (await chrome.storage.local.get(TELEMETRY_KEY))[TELEMETRY_KEY].id;
     expect(chrome.runtime.uninstallUrl).toBe(`https://mohammadanwar.dev/extensions/symbar/goodbye?v=2.1.0&b=chrome&id=${id}`);

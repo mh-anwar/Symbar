@@ -27,8 +27,8 @@ longer needs access to every website.
 - The panel opens on the set you used last, and on a real set the first time
   instead of an empty Recent list.
 - Firefox support (140 and newer).
-- Report a bug from Settings, and an optional anonymous usage stats switch
-  (see PRIVACY.md).
+- Report a bug from Settings, and anonymous usage stats, on by default, with
+  a switch in Settings to turn them off (see PRIVACY.md).
 - After a few days of use the panel asks whether Symbar is helping (Chrome
   and Edge only for now). Settings has a Rate Symbar link and links to my
   other extensions.

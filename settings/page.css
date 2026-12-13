@@ -409,9 +409,6 @@ input[type='checkbox'] {
 .brand .push {
   margin-left: auto;
 }
-.hint.block {
-  display: block;
-}
 /* Welcome: keep the text clear of the practice panel in the corner. */
 @media (min-width: 1000px) {
   body.welcome .site,

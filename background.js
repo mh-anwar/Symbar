@@ -10,7 +10,6 @@ import { hasAllSitesAccess, syncQuickPopup } from './lib/quick-popup.js';
 import { BUG_FORM_PATH, answerRateAsk, rateAskDue } from './lib/rate-ask.js';
 import {
   TELEMETRY_ALARM,
-  TELEMETRY_DISCLOSED_KEY,
   TELEMETRY_KEY,
   handleTelemetryInstalled,
   maybeSendDailyPing,
@@ -143,12 +142,7 @@ api.runtime.onStartup.addListener(() => {
 
 api.storage.onChanged.addListener((changes, area) => {
   if (area === 'sync' && changes.popup_enabled) syncQuickPopup().catch(() => undefined);
-  if (area === 'local' && (changes[TELEMETRY_KEY] || changes[TELEMETRY_DISCLOSED_KEY])) {
-    updateUninstallUrl();
-  }
-  // The usage stats switch was just shown: send the held install event (and
-  // the first daily ping) now if it is on, instead of at the next alarm.
-  if (area === 'local' && changes[TELEMETRY_DISCLOSED_KEY]) sendDailyPing();
+  if (area === 'local' && changes[TELEMETRY_KEY]) updateUninstallUrl();
 });
 
 // Site access for the quick popup, or Firefox's data collection choice,
