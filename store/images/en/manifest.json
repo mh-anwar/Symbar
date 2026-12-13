@@ -1,0 +1,29 @@
+{
+  "locale": "en",
+  "chrome": {
+    "screenshots": [
+      "screenshot-1-compose.png",
+      "screenshot-2-search.png",
+      "screenshot-3-dark.png",
+      "screenshot-4-popup.png",
+      "screenshot-5-settings.png"
+    ],
+    "smallPromoTile": "promo-small-440x280.png"
+  },
+  "firefox": {
+    "screenshots": [
+      "screenshot-1-compose.png",
+      "screenshot-2-search.png",
+      "screenshot-3-dark.png",
+      "screenshot-4-popup.png",
+      "screenshot-5-settings.png"
+    ]
+  },
+  "captions": {
+    "screenshot-1-compose.png": "Type é, ñ, → and € anywhere",
+    "screenshot-2-search.png": "Find any accent by name",
+    "screenshot-3-dark.png": "Math, arrows, Greek and money too",
+    "screenshot-4-popup.png": "Recent symbols, right by the box",
+    "screenshot-5-settings.png": "Add your own symbols and snippets"
+  }
+}

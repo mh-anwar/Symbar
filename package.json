@@ -9,7 +9,8 @@
   "scripts": {
     "test": "vitest run",
     "package": "node scripts/package.mjs",
-    "lint": "npm run package && web-ext lint --source-dir dist/firefox"
+    "lint": "npm run package && web-ext lint --source-dir dist/firefox",
+    "store:images": "npm run package && node scripts/store-images.mjs"
   },
   "devDependencies": {
     "happy-dom": "^21.0.4",
