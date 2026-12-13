@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+Planned as 2.1.1, once it's been seen working in a real, editable Doc.
+
 ### Fixed
 
 - Google Docs and Google Slides: clicking a symbol looked like it worked, but
@@ -10,6 +12,9 @@
   you're back in the document afterwards (also after Enter in search, and
   after Esc). If Docs doesn't take it, in a view-only document for example,
   the symbol is copied and the panel tells you to paste.
+- Limits: so far only tried in view-only documents and a test page that
+  acts like Docs, not yet in a document you can edit. Google Sheets isn't
+  covered, and the quick popup doesn't work inside Docs.
 
 ## 2.1.0 (2026-12-13)
 
@@ -37,12 +42,13 @@ longer needs access to every website.
   are in the ⋯ menu.
 - The panel opens on the set you used last, and on a real set the first time
   instead of an empty Recent list.
-- Firefox support (140 and newer).
+- Firefox support (140 and newer) in the code. Not on Firefox Add-ons yet.
 - Report a bug from Settings, and anonymous usage stats, on by default, with
   a switch in Settings to turn them off (see PRIVACY.md).
-- After a few days of use the panel asks whether Symbar is helping (Chrome
-  and Edge only for now). Settings has a Rate Symbar link and links to my
-  other extensions.
+- Once Symbar has been used on 3 days and typed 15 symbols, the panel asks
+  "Is Symbar helping?". Settings has a Rate Symbar link and an "Also by me"
+  line with my other extensions. The question and the Rate link show in
+  Chrome and Edge only for now.
 
 ### Fixed
 
@@ -70,7 +76,8 @@ longer needs access to every website.
 - Settings and the welcome page are redone: one readable column, and they
   follow your system's light or dark setting. The toolbar height setting is
   gone (the panel has one size).
-- Uninstalling opens a short goodbye page instead of a Google Form.
+- Uninstalling opens a short goodbye page on mohammadanwar.dev instead of a
+  Google Form.
 
 ## 2.0.0
 
