@@ -110,7 +110,8 @@
     if (items.length === 0) return;
 
     ensureHost();
-    wrap.classList.toggle('dark', data.mode !== 'light');
+    const dark = data.mode === 'dark' || (data.mode !== 'light' && !!globalThis.matchMedia?.('(prefers-color-scheme: dark)').matches);
+    wrap.classList.toggle('dark', dark);
     row.replaceChildren(
       ...items.map((value) => {
         const btn = document.createElement('button');

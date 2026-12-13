@@ -53,7 +53,6 @@ describe('what is sent', () => {
       recently_used: ['ç'],
       popup_enabled: true,
       popup_source: 'custom',
-      toolbar_height: 30,
     });
     let usage;
     const now = new Date(2026, 11, 13, 12).getTime();

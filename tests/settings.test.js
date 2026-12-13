@@ -13,7 +13,7 @@ describe('install defaults', () => {
     expect(missing).not.toHaveProperty('cust_btns');
     expect(missing).not.toHaveProperty('recently_used');
     expect(missing).not.toHaveProperty('mode');
-    expect(missing.toolbar_height).toBe(25);
+    expect(missing.popup_count).toBe(10);
   });
 });
 
