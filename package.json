@@ -1,0 +1,19 @@
+{
+  "name": "symbar",
+  "private": true,
+  "version": "2.0.0",
+  "description": "Type accents and symbols on any page.",
+  "type": "module",
+  "author": "Mohammad Anwar",
+  "license": "MIT",
+  "scripts": {
+    "test": "vitest run",
+    "package": "node scripts/package.mjs",
+    "lint": "npm run package && web-ext lint --source-dir dist/firefox"
+  },
+  "devDependencies": {
+    "happy-dom": "^21.0.4",
+    "vitest": "^5.1.2",
+    "web-ext": "^10.10.0"
+  }
+}

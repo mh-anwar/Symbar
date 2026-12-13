@@ -1,2 +1,4 @@
 /.node_modules
 ./blank_test.html
+node_modules/
+dist/
