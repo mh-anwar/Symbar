@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- Google Docs and Google Slides: clicking a symbol looked like it worked, but
+  nothing showed up in the document. Symbar now hands the symbol to Docs the
+  way a paste does, at the Docs cursor, without touching your clipboard, and
+  you're back in the document afterwards (also after Enter in search, and
+  after Esc). If Docs doesn't take it, in a view-only document for example,
+  the symbol is copied and the panel tells you to paste.
+
 ## 2.1.0 (2026-12-13)
 
 Symbols now go straight into the text box you're typing in, and Symbar no

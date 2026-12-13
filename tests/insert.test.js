@@ -1,4 +1,4 @@
-import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 let I;
 beforeAll(async () => {
@@ -138,5 +138,127 @@ describe('field tracker', () => {
     expect(await I.typeOrCopy('€', tracker)).toBe('copied');
     expect(copied).toBe('€');
     tracker.stop();
+  });
+});
+
+// Google Docs and Slides: the page is a canvas, and typing goes to a hidden
+// contenteditable inside a same-origin iframe. This fake Docs takes text only
+// through paste events (cancelling them, as Docs does) and keeps it in `typed`,
+// standing in for the canvas.
+function fakeDocs({ takesPaste = true, frameClass = 'docs-texteventtarget-iframe' } = {}) {
+  const frame = document.createElement('iframe');
+  frame.className = frameClass;
+  frame.srcdoc = '<body><div contenteditable="true" role="textbox" aria-label="Document content"></div></body>';
+  document.body.append(frame);
+  const win = frame.contentWindow;
+  const inner = frame.contentDocument;
+  const box = inner.querySelector('[contenteditable]');
+  // What browsers do and happy-dom doesn't: frameElement, and the iframe
+  // being the page's active element while focus is inside it.
+  Object.defineProperty(win, 'frameElement', { configurable: true, value: frame });
+  let proto = document;
+  while (!Object.getOwnPropertyDescriptor(proto, 'activeElement')) proto = Object.getPrototypeOf(proto);
+  const realActive = Object.getOwnPropertyDescriptor(proto, 'activeElement');
+  let inFrame = false;
+  Object.defineProperty(document, 'activeElement', {
+    configurable: true,
+    get: () => (inFrame ? frame : realActive.get.call(document)),
+  });
+  // Focusing the box focuses its frame, even if the box was its document's
+  // active element already.
+  const focusBox = box.focus.bind(box);
+  box.focus = (opts) => {
+    realActive.get.call(document)?.blur?.();
+    focusBox(opts);
+    inFrame = true;
+  };
+  document.addEventListener('focusin', () => {
+    inFrame = false;
+  });
+  const docs = { frame, box, typed: '', pastes: 0 };
+  if (takesPaste) {
+    box.addEventListener('paste', (e) => {
+      docs.pastes++;
+      docs.typed += e.clipboardData.getData('text/plain');
+      e.preventDefault();
+    });
+  }
+  docs.focus = () => box.focus();
+  docs.cleanup = () => {
+    delete document.activeElement;
+    frame.remove();
+  };
+  return docs;
+}
+
+describe('Google Docs', () => {
+  let docs;
+  afterEach(() => docs?.cleanup());
+
+  it('types through a paste event, not into the hidden box', () => {
+    docs = fakeDocs();
+    docs.focus();
+    expect(I.isDocsTextTarget(docs.box)).toBe(true);
+    expect(I.isDocsTextTarget($('ce'))).toBe(false);
+    expect(I.insertText(docs.box, 'é')).toBe(true);
+    expect(I.insertText(docs.box, '→ ok')).toBe(true);
+    expect(docs.typed).toBe('é→ ok');
+    expect(docs.box.textContent).toBe('');
+  });
+
+  it('finds the Docs box when focus is in its iframe', () => {
+    docs = fakeDocs();
+    docs.focus();
+    expect(document.activeElement).toBe(docs.frame);
+    const { el, blocked } = I.deepActiveElement();
+    expect(blocked).toBe(false);
+    expect(el).toBe(docs.box);
+  });
+
+  it('types into Docs after focus moved to the panel, and gives focus back', async () => {
+    docs = fakeDocs();
+    const own = document.createElement('input');
+    document.body.append(own);
+    docs.focus();
+    // The panel opens and notes the Docs box, then its search box takes focus.
+    const tracker = I.createFieldTracker((n) => n === own);
+    tracker.captureNow();
+    own.focus();
+    expect(document.activeElement).toBe(own);
+    expect(await I.typeOrCopy('ç', tracker)).toBe('inserted');
+    expect(docs.typed).toBe('ç');
+    expect(document.activeElement).toBe(docs.frame);
+    expect(docs.frame.contentDocument.activeElement).toBe(docs.box);
+    // Esc: back to the document.
+    own.focus();
+    expect(tracker.restore()).toBe(docs.box);
+    expect(document.activeElement).toBe(docs.frame);
+    tracker.stop();
+    own.remove();
+  });
+
+  it('copies instead when Docs does not take the paste', async () => {
+    docs = fakeDocs({ takesPaste: false });
+    docs.focus();
+    let copied = null;
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: async (t) => { copied = t; } },
+    });
+    const tracker = I.createFieldTracker(() => false);
+    expect(I.insertText(docs.box, '€')).toBe(false);
+    expect(await I.typeOrCopy('€', tracker)).toBe('copied');
+    expect(copied).toBe('€');
+    expect(docs.box.textContent).toBe('');
+    tracker.stop();
+  });
+
+  it('other same-site frames still get normal typing', () => {
+    docs = fakeDocs({ frameClass: 'editor-frame' });
+    docs.focus();
+    expect(I.isDocsTextTarget(docs.box)).toBe(false);
+    expect(I.insertText(docs.box, 'ñ')).toBe(true);
+    expect(docs.box.textContent).toBe('ñ');
+    expect(docs.pastes).toBe(0);
   });
 });

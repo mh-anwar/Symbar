@@ -6,6 +6,8 @@
 // Gmail, Notion and friends see a normal input event). If the browser refuses,
 // it falls back to editing the value or the selection directly and firing an
 // input event. Nothing here reads what is in the box beyond the caret position.
+//
+// Google Docs and Slides are the exception: see isDocsTextTarget below.
 (() => {
   if (globalThis.SymbarInsert) return;
 
@@ -54,6 +56,49 @@
       break;
     }
     return { el: el || null, blocked: false };
+  }
+
+  /**
+   * Google Docs and Slides draw the document on a canvas and take typing from
+   * a hidden contenteditable inside an iframe with this class (same origin as
+   * the page). Text put into that box with execCommand never reaches the
+   * document, and Docs keeps its own cursor, so the box's DOM selection means
+   * nothing. Docs does handle a paste event on it, at its own cursor.
+   */
+  function isDocsTextTarget(el) {
+    try {
+      const frame = el?.ownerDocument?.defaultView?.frameElement;
+      return !!frame && frame.classList.contains('docs-texteventtarget-iframe');
+    } catch {
+      return false;
+    }
+  }
+
+  /**
+   * Hand `text` to Docs as a paste. Docs cancels the event when it takes the
+   * text, so an event nobody cancelled means nothing was typed. The real
+   * clipboard isn't touched.
+   */
+  function pasteIntoDocs(el, text) {
+    const view = el.ownerDocument.defaultView;
+    let event;
+    try {
+      const data = new view.DataTransfer();
+      data.setData('text/plain', text);
+      // Firefox ignores clipboardData here and builds it from dataType and data.
+      event = new view.ClipboardEvent('paste', {
+        bubbles: true,
+        cancelable: true,
+        composed: true,
+        clipboardData: data,
+        dataType: 'text/plain',
+        data: text,
+      });
+    } catch {
+      return false;
+    }
+    if (event.clipboardData?.getData('text/plain') !== text) return false;
+    return el.dispatchEvent(event) === false;
   }
 
   function fireInput(el, text) {
@@ -117,6 +162,7 @@
    */
   function insertText(el, text) {
     if (!isEditable(el)) return false;
+    if (isDocsTextTarget(el)) return pasteIntoDocs(el, text);
     const doc = el.ownerDocument;
     const before = isTextInput(el) || isTextArea(el) ? el.value : null;
     let ok = false;
@@ -214,6 +260,8 @@
         } catch {
           return null;
         }
+        // Docs keeps its own cursor; the selection in its hidden box is not it.
+        if (isDocsTextTarget(el)) return el;
         try {
           if (savedSelection && (isTextInput(el) || isTextArea(el))) {
             el.setSelectionRange(savedSelection[0], savedSelection[1]);
@@ -266,6 +314,7 @@
 
   globalThis.SymbarInsert = {
     isEditable,
+    isDocsTextTarget,
     deepActiveElement,
     insertText,
     createFieldTracker,
