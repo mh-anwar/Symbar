@@ -29,6 +29,9 @@ longer needs access to every website.
 - Firefox support (140 and newer).
 - Report a bug from Settings, and an optional anonymous usage stats switch
   (see PRIVACY.md).
+- After a few days of use the panel asks whether Symbar is helping (Chrome
+  and Edge only for now). Settings has a Rate Symbar link and links to my
+  other extensions.
 
 ### Fixed
 

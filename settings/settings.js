@@ -4,6 +4,8 @@ import { DEFAULTS } from '../lib/settings.js';
 import { ALL_SITES, hasAllSitesAccess } from '../lib/quick-popup.js';
 import { wireUsageStatsSwitch } from '../lib/usage-stats-switch.js';
 import { mountBugReportForm } from '../lib/bug-report-form.js';
+import { REVIEW_URL, otherExtensions } from '../lib/rate-ask.js';
+import { isFirefox } from '../lib/telemetry.js';
 import { currentShortcut, openShortcutSettings, wirePageToolbar } from '../lib/page-toolbar.js';
 
 const api = globalThis.browser ?? globalThis.chrome;
@@ -201,6 +203,26 @@ $('popup_count').addEventListener('input', () => {
 });
 
 // ---------------------------------------------------------------------------
+// Rate Symbar (no Firefox listing yet) and the other extensions
+
+function showStoreLinks() {
+  const firefox = isFirefox();
+  $('rate_link').href = REVIEW_URL;
+  $('rate_line').hidden = firefox;
+  const parts = ['Also by me: '];
+  otherExtensions(firefox).forEach((ext, i) => {
+    if (i) parts.push(' · ');
+    const a = document.createElement('a');
+    a.href = ext.href;
+    a.target = '_blank';
+    a.rel = 'noopener';
+    a.textContent = ext.name;
+    parts.push(a, ` (${ext.about})`);
+  });
+  $('also_by').replaceChildren(...parts);
+}
+
+// ---------------------------------------------------------------------------
 // Load
 
 async function load() {
@@ -238,6 +260,7 @@ api.storage.onChanged.addListener((changes, area) => {
 $('version').textContent = `v${api.runtime.getManifest().version}`;
 $('shortcut_note').hidden = true;
 showTab(location.hash.slice(1));
+showStoreLinks();
 load();
 showShortcut();
 wireUsageStatsSwitch($('usage_switch'));
