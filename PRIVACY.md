@@ -1,0 +1,78 @@
+# Symbar privacy policy
+
+_Last updated: 2026-12-13_
+
+Symbar does not collect, sell, or share personal data. It has no account, no
+ads, and no server of its own. It sends anonymous usage stats, described
+below, which you can turn off.
+
+## What it stores, and where
+
+- **Your settings** (light or dark, toolbar size, the quick popup settings),
+  **your own symbols** and **your recently used symbols** are saved with your
+  browser's `storage.sync`. If browser sync is on, your browser (Google,
+  Microsoft or Mozilla) copies them between your own devices, the same way it
+  syncs bookmarks. Symbar never sends them anywhere else.
+- **Usage counts** (how many times the toolbar was opened, and how many
+  symbols were typed or copied, per day for the last week) and the usage stats
+  switch live in `storage.local` on that device only.
+- Removing the extension deletes all of it.
+
+## What it reads
+
+Symbar only runs on a page when you click its icon or press its shortcut
+(or, if you turn on the quick popup, on every page). It looks at which text
+box has the cursor and where the cursor is, so the symbol you pick goes
+there. It does not read what you've typed, and nothing from the page is
+stored or sent.
+
+## Anonymous usage stats
+
+So I can see whether Symbar gets used and what to fix, it sends a few
+anonymous events to PostHog (US servers):
+
+- one event when it's installed or updated;
+- once a day: the Symbar version, browser and its version, operating system,
+  language, light or dark, the toolbar size setting, whether the quick popup
+  is on (and showing recent or custom symbols), whether it has access to all
+  sites, whether a keyboard shortcut is set, how many custom and recent
+  symbols you have, and counts: toolbar opens, symbols typed and copied
+  (yesterday and in total) and how many of the last 7 days it was used.
+
+Each install gets a random ID that isn't linked to you or anything else. IP
+addresses are discarded and no location is looked up. Never sent: which
+symbols you use, your custom symbols, anything you type, or the sites you
+visit. Nothing is sent until the "Share anonymous usage stats" switch has
+been shown to you (on the welcome page or in Settings), and you can turn it
+off there at any time. On Firefox it follows Firefox's own "technical and
+interaction data" choice, which you can also change in about:addons.
+
+## Third parties
+
+Apart from the usage stats above, Symbar contacts no third party on its own.
+These happen only when you choose them:
+
+- **Report a bug** (in Settings) sends what you write, your email if you give
+  one, and the same kind of details as the daily stats (version, browser, OS,
+  language, theme, quick popup on or off, how many custom symbols) to me
+  through PostHog. It's sent only when you press Send, even if usage stats
+  are off.
+- **Uninstalling** opens a short goodbye page on extensions.anwar.app that
+  asks why. The link carries the Symbar version and your browser, plus the
+  random install ID if usage stats were on, so an answer can be matched to
+  the anonymous stats. Nothing else.
+
+## Permissions
+
+- `activeTab` and `scripting`: open the toolbar on the tab where you clicked
+  the icon or pressed the shortcut, and only there.
+- `storage`: save the settings and lists described above.
+- `alarms`: check once an hour whether the daily usage stats are due.
+- Access to all sites (optional): asked for only when you turn on the quick
+  popup, because it has to run on every page. Turning the popup off gives it
+  back.
+
+## Contact
+
+Questions: email [mohammad@anwar.app](mailto:mohammad@anwar.app), or use
+**Report a bug** in Symbar's Settings.

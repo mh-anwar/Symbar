@@ -1,25 +1,48 @@
-![](https://github.com/mh-anwar/symbar/blob/main/images/icon_128.png)
+<img src="images/icon_128.png" width="64" alt="">
 
-# [Symbar - Your personalized shortcut to symbols and accents!](https://chrome.google.com/webstore/detail/symbar-accents-symbols-ma/hljljfcdpdhjnclioogdnekngnnfhnnk)
-Symbar is a browser extension that allows users to easily access symbols and accents from a toolbar on any web page. It also provides the ability to add custom symbols and accents to the toolbar, making it a personalized tool for users. 
+# Symbar
 
-## Installation
-Visit the Chrome Webstore to install by clicking [here](https://chrome.google.com/webstore/detail/symbar-accents-symbols-ma/hljljfcdpdhjnclioogdnekngnnfhnnk). 
-To test the extension or improve it, clone this repository and load the extension (unpacked) into Chrome!
+A browser extension for typing accents and symbols on any website: é, ñ, ü, ç,
+°, →, €, π, ², — and a few hundred more. Click the icon (or press
+Alt+Shift+S), pick a symbol, and it's typed where your cursor is.
 
-## Features
-Symbol and Accent Toolbar
-Symbar provides a toolbar that can be accessed on any web page. The toolbar includes a wide range of symbols and accents that can be easily be copied into a user's clipboard just by clicking on them. This saves users the hassle of searching for specific symbols or accents online. Instead, if the user needs to find a specific symbol they can search directly from the toolbar.
+[Chrome Web Store](https://chrome.google.com/webstore/detail/symbar-accents-symbols-ma/hljljfcdpdhjnclioogdnekngnnfhnnk)
 
-### Custom Symbols and Accents
-Symbar also allows users to add their own custom symbols and accents to the toolbar. This feature makes it a flexible tool for users who frequently use certain symbols or accents that are not included in the default toolbar. The customization goes beyond symbols too, it allows for any text that is frequently used to be added.
+## What it does
 
-### Intuitive UI
-To make navigation easy, dark mode  can be enabled or disabled with a single click. This feature is perfect for users who prefer a darker background while working on their computer, and helps reduce eye strain.
+- A bar along the bottom of the page with sets for French, Spanish, German,
+  Portuguese, Italian and more accents, math, super/subscript, Greek, arrows,
+  currency and punctuation.
+- Search by name ("e acute", "degree", "arrow").
+- Your recently used symbols, and your own custom symbols or snippets.
+- Keyboard use throughout: shortcut, search + Enter, arrow keys, Esc.
+- An optional quick popup with your recent symbols next to any text box.
 
-## Compatibility
-The extension is currently compatible with all Chromium browsers. Firefox is not supported.
+It runs only on the tab where you open it, and asks for no site access at
+install. See [PRIVACY.md](PRIVACY.md) for what it stores and the anonymous
+usage stats.
 
-## Features In Progress
-- [ ] Spanish, Arabic, Hindi symbols
-- [ ] Fix search
+## Browsers
+
+Chrome, Edge and other Chromium browsers; Firefox 140 and newer.
+
+## Working on it
+
+Plain JavaScript, no build step. Load the folder unpacked
+(`chrome://extensions` > Developer mode > Load unpacked, or Firefox's
+`about:debugging` > Load Temporary Add-on > `manifest.json`).
+
+```
+npm install
+npm test           # unit tests (vitest + happy-dom)
+npm run lint       # builds dist/ and runs web-ext lint on the Firefox build
+npm run package    # dist/symbar-<version>-chrome.zip and -firefox.zip
+```
+
+- `background.js`: opens the toolbar (activeTab + scripting), counts, usage
+  stats, uninstall page.
+- `content/`: what runs in the page: symbol data, search, typing into fields,
+  the toolbar and the quick popup. Plain scripts, injected on demand.
+- `lib/`: modules for the background and Symbar's own pages (settings, usage
+  stats, bug reports).
+- `settings/`, `welcome/`: Symbar's pages.
