@@ -110,21 +110,21 @@ describe('consent', () => {
 describe('uninstall page', () => {
   it('has the version and browser, and the id only when asked for', () => {
     expect(goodbyeUrl({ version: '2.1.0', browser: 'chrome', id: null })).toBe(
-      'https://extensions.anwar.app/symbar/goodbye?v=2.1.0&b=chrome',
+      'https://mohammadanwar.dev/extensions/symbar/goodbye?v=2.1.0&b=chrome',
     );
     expect(goodbyeUrl({ version: '2.1.0', browser: 'firefox', id: 'abc' })).toBe(
-      'https://extensions.anwar.app/symbar/goodbye?v=2.1.0&b=firefox&id=abc',
+      'https://mohammadanwar.dev/extensions/symbar/goodbye?v=2.1.0&b=firefox&id=abc',
     );
   });
 
   it('includes the install id only when usage stats are on and were shown', async () => {
     await handleTelemetryInstalled('install');
     await updateUninstallUrl();
-    expect(chrome.runtime.uninstallUrl).toBe('https://extensions.anwar.app/symbar/goodbye?v=2.1.0&b=chrome');
+    expect(chrome.runtime.uninstallUrl).toBe('https://mohammadanwar.dev/extensions/symbar/goodbye?v=2.1.0&b=chrome');
     await chrome.storage.local.set({ [TELEMETRY_DISCLOSED_KEY]: true });
     await updateUninstallUrl();
     const id = (await chrome.storage.local.get(TELEMETRY_KEY))[TELEMETRY_KEY].id;
-    expect(chrome.runtime.uninstallUrl).toBe(`https://extensions.anwar.app/symbar/goodbye?v=2.1.0&b=chrome&id=${id}`);
+    expect(chrome.runtime.uninstallUrl).toBe(`https://mohammadanwar.dev/extensions/symbar/goodbye?v=2.1.0&b=chrome&id=${id}`);
     await setTelemetryEnabled(false);
     await updateUninstallUrl();
     expect(chrome.runtime.uninstallUrl).not.toContain('id=');

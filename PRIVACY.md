@@ -57,7 +57,7 @@ These happen only when you choose them:
   language, theme, quick popup on or off, how many custom symbols) to me
   through PostHog. It's sent only when you press Send, even if usage stats
   are off.
-- **Uninstalling** opens a short goodbye page on extensions.anwar.app that
+- **Uninstalling** opens a short goodbye page on mohammadanwar.dev that
   asks why. The link carries the Symbar version and your browser, plus the
   random install ID if usage stats were on, so an answer can be matched to
   the anonymous stats. Nothing else.
