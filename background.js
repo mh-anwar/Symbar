@@ -7,6 +7,7 @@
 import { DEFAULTS, missingDefaults, settingsSnapshot } from './lib/settings.js';
 import { USAGE_KEY, USAGE_KINDS, isoDay, recordUse, usageSnapshot } from './lib/usage.js';
 import { hasAllSitesAccess, syncQuickPopup } from './lib/quick-popup.js';
+import { BUG_FORM_PATH, answerRateAsk, rateAskDue } from './lib/rate-ask.js';
 import {
   TELEMETRY_ALARM,
   TELEMETRY_DISCLOSED_KEY,
@@ -92,7 +93,7 @@ api.commands.onCommand.addListener((command, tab) => {
 // ---------------------------------------------------------------------------
 // Messages from the toolbar and Symbar's pages
 
-api.runtime.onMessage.addListener((message, sender) => {
+api.runtime.onMessage.addListener((message, sender, sendResponse) => {
   // Only our own content scripts and pages can reach this listener (no
   // externally_connectable), but check anyway and accept known shapes only.
   if (sender.id !== api.runtime.id || !message || typeof message !== 'object') return false;
@@ -100,6 +101,21 @@ api.runtime.onMessage.addListener((message, sender) => {
     recordUse(api.storage.local, message.what).catch(() => undefined);
   } else if (message.type === 'symbar:open-settings') {
     api.runtime.openOptionsPage().catch?.(() => undefined);
+  } else if (message.type === 'symbar:rate-check') {
+    rateAskDue(api.storage.local).then(
+      (due) => sendResponse(due),
+      () => sendResponse(false),
+    );
+    return true;
+  } else if (message.type === 'symbar:rate') {
+    answerRateAsk(api.storage.local, message.answer)
+      .then((url) => {
+        if (!url) return undefined;
+        const tab = { url: url === BUG_FORM_PATH ? api.runtime.getURL(url) : url };
+        if (typeof sender.tab?.index === 'number') tab.index = sender.tab.index + 1;
+        return api.tabs.create(tab);
+      })
+      .catch(() => undefined);
   }
   return false;
 });

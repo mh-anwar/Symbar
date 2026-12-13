@@ -176,10 +176,26 @@
     const cats = el('div', { class: 'cats', role: 'tablist', 'aria-label': 'Symbol sets' });
     const grid = el('div', { class: 'grid', role: 'group', 'aria-label': 'Symbols' });
     const foot = el('div', { class: 'foot', role: 'status' });
+    // The rating ask (lib/rate-ask.js); the background says when to show it.
+    const later = el('button', {
+      class: 'icon',
+      type: 'button',
+      title: 'Not now',
+      'aria-label': 'Not now',
+      'data-answer': 'later',
+    });
+    later.append(icon(ICON_CLOSE));
+    const ask = el('div', { class: 'ask', hidden: true }, [
+      el('span', { text: 'Is Symbar helping?' }),
+      el('button', { class: 'answer', type: 'button', text: 'Yes', 'data-answer': 'yes' }),
+      el('button', { class: 'answer', type: 'button', text: 'Not really', 'data-answer': 'no' }),
+      later,
+    ]);
     const panel = el('div', { class: 'panel', role: 'dialog', 'aria-label': 'Symbar' }, [
       head,
       cats,
       grid,
+      ask,
       foot,
       menu,
     ]);
@@ -190,7 +206,7 @@
     const wrap = el('div', { class: 'wrap' }, [panel, mini]);
     root.append(wrap);
 
-    ui = { wrap, panel, searchBox, menuBtn, menu, cats, grid, foot, mini };
+    ui = { wrap, panel, searchBox, menuBtn, menu, cats, grid, ask, foot, mini };
 
     // Keep focus (and the caret) in the page's text box when clicking our
     // buttons. The search box still takes focus normally.
@@ -207,6 +223,14 @@
     menu.addEventListener('keydown', onMenuKey);
     closeBtn.addEventListener('click', () => close());
     mini.addEventListener('click', () => setMinimized(false));
+    ask.addEventListener('click', (e) => {
+      const b = e.target.closest('button[data-answer]');
+      if (!b) return;
+      ask.hidden = true;
+      if (alive()) {
+        api.runtime.sendMessage({ type: 'symbar:rate', answer: b.dataset.answer }).catch?.(() => undefined);
+      }
+    });
 
     cats.addEventListener('click', (e) => {
       const btn = e.target.closest('.cat');
@@ -724,7 +748,20 @@
     if (alive()) api.storage.onChanged.addListener(onStorage);
     if (opts.focusSearch) ui.searchBox.focus({ preventScroll: true });
     // The welcome page's practice panel isn't a real use.
-    if (opts.via !== 'welcome') count(opts.via === 'shortcut' ? 'shortcut_open' : 'open');
+    if (opts.via !== 'welcome') {
+      count(opts.via === 'shortcut' ? 'shortcut_open' : 'open');
+      showRateAsk();
+    }
+  }
+
+  async function showRateAsk() {
+    if (!alive()) return;
+    try {
+      const due = await api.runtime.sendMessage({ type: 'symbar:rate-check' });
+      if (due === true && ui) ui.ask.hidden = false;
+    } catch {
+      // background not reachable; ask another time
+    }
   }
 
   /** Close; with `refocus`, put the caret back in the box the user was typing in. */

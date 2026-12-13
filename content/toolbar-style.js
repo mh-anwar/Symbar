@@ -266,6 +266,30 @@ button {
   color: var(--fg);
   text-decoration: underline;
 }
+.ask {
+  flex: none;
+  height: 30px;
+  padding: 0 4px 0 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.ask .answer {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--fg);
+  text-decoration: underline;
+}
+.ask .icon {
+  width: 24px;
+  height: 24px;
+  margin-left: auto;
+}
 .foot {
   flex: none;
   height: 30px;

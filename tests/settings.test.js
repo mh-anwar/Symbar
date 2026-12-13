@@ -31,6 +31,7 @@ describe('usage counts', () => {
     expect(normalizeUsage({ days: { nope: { insert: 1 }, '2026-12-01': { insert: -3, copy: 'x' } }, totals: { insert: 'a' } })).toEqual({
       days: { '2026-12-01': {} },
       totals: { open: 0, shortcut_open: 0, insert: 0, copy: 0, popup_insert: 0 },
+      activeDays: 0,
     });
   });
 });

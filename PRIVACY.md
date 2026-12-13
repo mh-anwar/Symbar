@@ -14,8 +14,9 @@ below, which you can turn off.
   Microsoft or Mozilla) copies them between your own devices, the same way it
   syncs bookmarks. Symbar never sends them anywhere else.
 - **Usage counts** (how many times the panel was opened, and how many
-  symbols were typed or copied, per day for the last week) and the usage stats
-  switch live in `storage.local` on that device only.
+  symbols were typed or copied, per day for the last week, plus how many days
+  you've used it), whether you've answered "Is Symbar helping?", and the usage
+  stats switch live in `storage.local` on that device only.
 - Removing the extension deletes all of it.
 
 ## What it reads
