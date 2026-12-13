@@ -44,19 +44,17 @@ window.addEventListener('hashchange', () => showTab(location.hash.slice(1)));
 // ---------------------------------------------------------------------------
 // Toolbar
 
+/** 'system' leaves it to prefers-color-scheme (page.css). */
 function applyTheme(mode) {
   document.body.classList.toggle('dark', mode === 'dark');
+  document.body.classList.toggle('light', mode === 'light');
 }
+
+const normalizeMode = (m) => (m === 'light' || m === 'dark' ? m : 'system');
 
 $('mode').addEventListener('change', () => {
   api.storage.sync.set({ mode: $('mode').value });
   applyTheme($('mode').value);
-});
-
-$('toolbar_height').addEventListener('input', () => {
-  const value = Number($('toolbar_height').value);
-  $('toolbar_height_value').textContent = `${value}%`;
-  api.storage.sync.set({ toolbar_height: value });
 });
 
 async function showShortcut() {
@@ -72,7 +70,7 @@ $('change_shortcut').addEventListener('click', async () => {
 
 function showRecentCount(list) {
   const n = Array.isArray(list) ? list.length : 0;
-  $('recent_count').textContent = n === 1 ? '1 symbol' : `${n} symbols`;
+  $('recent_count').textContent = n === 0 ? 'Empty right now.' : n === 1 ? '1 symbol saved.' : `${n} symbols saved.`;
   $('clear_recent').disabled = n === 0;
 }
 
@@ -207,12 +205,9 @@ $('popup_count').addEventListener('input', () => {
 
 async function load() {
   const data = { ...DEFAULTS, ...(await api.storage.sync.get(null)) };
-  const mode = data.mode === 'light' ? 'light' : 'dark';
+  const mode = normalizeMode(data.mode);
   $('mode').value = mode;
   applyTheme(mode);
-  const height = Number(data.toolbar_height) || DEFAULTS.toolbar_height;
-  $('toolbar_height').value = height;
-  $('toolbar_height_value').textContent = `${height}%`;
   showRecentCount(data.recently_used);
   custom = (Array.isArray(data.cust_btns) ? data.cust_btns : []).filter(
     (v) => typeof v === 'string' && v.trim(),
@@ -235,7 +230,7 @@ api.storage.onChanged.addListener((changes, area) => {
     renderCustom();
   }
   if (changes.mode) {
-    $('mode').value = changes.mode.newValue === 'light' ? 'light' : 'dark';
+    $('mode').value = normalizeMode(changes.mode.newValue);
     applyTheme($('mode').value);
   }
 });

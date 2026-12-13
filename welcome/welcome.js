@@ -12,8 +12,10 @@ if (location.hash === '#cant-run') {
   $('title').textContent = 'Symbar';
 }
 
+// 'system' (the default) is left to prefers-color-scheme in page.css.
 api.storage.sync.get('mode').then((data) => {
-  document.body.classList.toggle('dark', data.mode !== 'light');
+  document.body.classList.toggle('dark', data.mode === 'dark');
+  document.body.classList.toggle('light', data.mode === 'light');
 });
 
 wireUsageStatsSwitch($('usage_switch'));

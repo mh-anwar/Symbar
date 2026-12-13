@@ -4,6 +4,7 @@
     <meta charset="utf-8" />
     <title>Symbar</title>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
     <link rel="stylesheet" href="../settings/page.css" />
     <script src="../content/symbols.js"></script>
     <script src="../content/search.js"></script>
@@ -13,14 +14,12 @@
     <script type="module" src="./welcome.js"></script>
   </head>
 
-  <body>
+  <body class="welcome">
     <header class="site">
-      <div class="site-inner">
-        <img src="../images/icon_32.png" width="24" height="24" alt="" />
+      <div class="brand">
+        <img src="../images/icon_48.png" width="28" height="28" alt="" />
         <span class="name">Symbar</span>
-        <nav aria-label="Links">
-          <a href="../settings/settings.html">Settings</a>
-        </nav>
+        <a class="push" href="../settings/settings.html">Settings</a>
       </div>
     </header>
 
@@ -33,25 +32,25 @@
 
       <h1 id="title">Thanks for installing Symbar</h1>
       <p class="lede">
-        It's a small bar for typing accents and symbols (é, ñ, ü, °, →, €, π…) on any website,
+        It's a small panel for typing accents and symbols (é, ñ, ü, °, →, €, π…) on any website,
         without remembering Alt codes. Click a symbol and it goes where your cursor is.
       </p>
 
       <section>
         <h2>Try it here</h2>
-        <p class="note">
-          Click in the box, then click a symbol in the bar at the bottom. Try searching for "e
+        <p class="hint">
+          Click in the box, then click a symbol in the panel in the corner. Try searching for "e
           acute" too.
         </p>
         <div class="try">
           <label for="try_box" class="sr">Practice box</label>
-          <textarea id="try_box" placeholder="Click here, then pick a symbol below"></textarea>
+          <textarea id="try_box" placeholder="Click here, then pick a symbol in the panel"></textarea>
         </div>
       </section>
 
       <section>
         <h2>On other sites</h2>
-        <ol class="steps">
+        <ol>
           <li>
             Pin Symbar so it's one click away: click the puzzle piece next to the address bar, then
             the pin next to Symbar.
@@ -60,10 +59,10 @@
             Click into the text box you're typing in, then click the Symbar icon, or press
             <kbd id="shortcut">Alt+Shift+S</kbd>.
           </li>
-          <li>Pick a symbol. Esc closes the bar.</li>
+          <li>Pick a symbol. Esc closes the panel. You can drag it anywhere by its edges.</li>
         </ol>
-        <p class="note">
-          Your own symbols, colours and the quick popup are in
+        <p class="hint">
+          Your own symbols, the theme and the quick popup are in
           <a href="../settings/settings.html">Settings</a>.
         </p>
       </section>
@@ -72,9 +71,9 @@
         <div class="row">
           <span>
             <span id="usage_label">Share anonymous usage stats</span>
-            <span class="note block" id="usage_desc"
+            <span class="hint block" id="usage_desc"
               >It helps me see whether Symbar gets used and what to fix. Once a day: version,
-              browser, language, a few settings and how often the toolbar was opened and used. Never
+              browser, language, a few settings and how often the panel was opened and used. Never
               which symbols, what you type, or which sites. You can turn it off here or in
               Settings.</span
             >
