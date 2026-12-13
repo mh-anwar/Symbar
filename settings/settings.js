@@ -1,260 +1,249 @@
-'use strict';
+// Settings page. Same storage.sync keys as always (lib/settings.js); changes
+// save as you make them.
+import { DEFAULTS } from '../lib/settings.js';
+import { ALL_SITES, hasAllSitesAccess } from '../lib/quick-popup.js';
+import { wireUsageStatsSwitch } from '../lib/usage-stats-switch.js';
+import { mountBugReportForm } from '../lib/bug-report-form.js';
+import { currentShortcut, openShortcutSettings, wirePageToolbar } from '../lib/page-toolbar.js';
 
-const mode_checkbox = document.getElementById('mode_checkbox');
-const popup_checkbox = document.getElementById('popup_checkbox');
-const popup_source_select = document.getElementById('popup_source');
-const popup_count_slider = document.getElementById('popup_count');
-const popup_count_output = document.getElementById('popup_count_value');
-const toolbar_height_slider = document.getElementById('toolbar_height');
-const toolbar_height_value_output = document.getElementById('toolbar_height_value');
-const cust_btn_adder = document.getElementById('add_cust_btn');
-const cust_save_btn = document.getElementById('save_cust_btn');
-const symbol_finder_input = document.getElementById('symbol_finder_search');
-const symbol_finder_results = document.getElementById('symbol_finder_results');
+const api = globalThis.browser ?? globalThis.chrome;
+const $ = (id) => document.getElementById(id);
+const SETS = globalThis.SymbarSymbols || [];
+const CUSTOM_MAX = 60;
 
-let symbolsData = null;
+let custom = [];
 
-async function loadSymbols() {
-  if (symbolsData) return symbolsData;
-  const response = await fetch(chrome.runtime.getURL('./symbols.json'));
-  symbolsData = await response.json();
-  return symbolsData;
+// ---------------------------------------------------------------------------
+// Tabs (#settings, #help, #questions, #bug)
+
+const TABS = ['settings', 'help', 'questions', 'bug'];
+let bugForm = null;
+
+function showTab(name) {
+  if (!TABS.includes(name)) name = 'settings';
+  for (const t of TABS) $(t).hidden = t !== name;
+  for (const a of document.querySelectorAll('.site nav a')) {
+    if (a.dataset.tab === name) a.setAttribute('aria-current', 'page');
+    else a.removeAttribute('aria-current');
+  }
+  if (name === 'bug') {
+    bugForm ??= mountBugReportForm($('bug_form'), 'options');
+  }
 }
 
-// Theme toggle - no reload needed
-function set_mode(event) {
-  const newMode = event.target.checked ? 'dark' : 'light';
-  chrome.storage.sync.set({ mode: newMode });
-  applyTheme(newMode);
-}
+document.addEventListener('click', (e) => {
+  const link = e.target.closest('a[data-tab]');
+  if (!link) return;
+  e.preventDefault();
+  history.replaceState(null, '', `#${link.dataset.tab}`);
+  showTab(link.dataset.tab);
+  if (link.dataset.tab === 'bug') bugForm?.focus();
+});
+window.addEventListener('hashchange', () => showTab(location.hash.slice(1)));
+
+// ---------------------------------------------------------------------------
+// Toolbar
 
 function applyTheme(mode) {
-  if (mode === 'dark') {
-    document.body.classList.add('dark-mode');
-  } else {
-    document.body.classList.remove('dark-mode');
+  document.body.classList.toggle('dark', mode === 'dark');
+}
+
+$('mode').addEventListener('change', () => {
+  api.storage.sync.set({ mode: $('mode').value });
+  applyTheme($('mode').value);
+});
+
+$('toolbar_height').addEventListener('input', () => {
+  const value = Number($('toolbar_height').value);
+  $('toolbar_height_value').textContent = `${value}%`;
+  api.storage.sync.set({ toolbar_height: value });
+});
+
+async function showShortcut() {
+  const key = await currentShortcut();
+  $('shortcut').textContent = key || 'Not set';
+  for (const el of document.querySelectorAll('.shortcut-text')) el.textContent = key || 'your shortcut';
+}
+
+$('change_shortcut').addEventListener('click', async () => {
+  const opened = await openShortcutSettings().catch(() => false);
+  $('shortcut_note').hidden = opened;
+});
+
+function showRecentCount(list) {
+  const n = Array.isArray(list) ? list.length : 0;
+  $('recent_count').textContent = n === 1 ? '1 symbol' : `${n} symbols`;
+  $('clear_recent').disabled = n === 0;
+}
+
+$('clear_recent').addEventListener('click', () => {
+  api.storage.sync.set({ recently_used: [] });
+});
+
+// ---------------------------------------------------------------------------
+// Your own symbols (cust_btns)
+
+function renderCustom() {
+  const list = $('custom_list');
+  if (custom.length === 0) {
+    const li = document.createElement('li');
+    li.className = 'none';
+    li.textContent = 'None yet.';
+    list.replaceChildren(li);
+    return;
   }
+  list.replaceChildren(
+    ...custom.map((value, i) => {
+      const li = document.createElement('li');
+      const val = document.createElement('span');
+      val.className = 'val';
+      val.textContent = value;
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.textContent = '×';
+      remove.title = 'Remove';
+      remove.setAttribute('aria-label', `Remove ${value}`);
+      remove.addEventListener('click', () => {
+        custom.splice(i, 1);
+        saveCustom();
+      });
+      li.append(val, remove);
+      return li;
+    }),
+  );
 }
 
-function set_toolbar_height() {
-  chrome.storage.sync.set({ toolbar_height: toolbar_height_slider.value });
-  toolbar_height_value_output.textContent = toolbar_height_slider.value + '%';
+function saveCustom() {
+  renderCustom();
+  api.storage.sync.set({ cust_btns: custom });
 }
 
-function set_popup(event) {
-  chrome.storage.sync.set({ popup_enabled: event.target.checked });
+function addCustom(value) {
+  const v = String(value).trim();
+  if (!v || custom.includes(v) || custom.length >= CUSTOM_MAX) return false;
+  custom.push(v);
+  saveCustom();
+  return true;
 }
 
-function open_tab(event) {
-  const link = event.target.closest('[data-tab]');
-  if (!link) return;
-  const tabName = link.dataset.tab;
-  if (!tabName) return;
+$('add_custom').addEventListener('submit', (e) => {
+  e.preventDefault();
+  if (addCustom($('custom_input').value)) $('custom_input').value = '';
+  $('custom_input').focus();
+});
 
-  document.querySelectorAll('.active-tab').forEach((el) => {
-    el.classList.remove('active-tab');
-  });
-  document.querySelectorAll('.nav-active-link').forEach((el) => {
-    el.classList.remove('nav-active-link');
-  });
-
-  document.getElementById(tabName).classList.add('active-tab');
-  link.classList.add('nav-active-link');
-}
-
-// ============================================================
-// SYMBOL FINDER - search all symbols and click to add as custom
-// ============================================================
-
-async function searchSymbols(query) {
-  const data = await loadSymbols();
-  const results = [];
-  const seen = new Set();
-  const term = query.toLowerCase();
-
-  Object.keys(data).forEach((category) => {
-    Object.keys(data[category]).forEach((symbol) => {
-      if (seen.has(symbol)) return;
-      const tags = data[category][symbol];
-      const tagStr = tags.join(' ').toLowerCase();
-      if (symbol.toLowerCase().includes(term) || tagStr.includes(term)) {
-        results.push({ symbol, tags, category });
-        seen.add(symbol);
-      }
-    });
-  });
-  return results;
-}
-
-function renderFinderResults(results) {
-  symbol_finder_results.innerHTML = '';
+$('finder').addEventListener('input', () => {
+  const box = $('finder_results');
+  const query = $('finder').value.trim();
+  if (!query) {
+    box.replaceChildren();
+    return;
+  }
+  const results = globalThis.SymbarSearch.search(query, SETS, 60);
   if (results.length === 0) {
-    symbol_finder_results.innerHTML = '<p class="finder-empty">No symbols found</p>';
+    const p = document.createElement('p');
+    p.className = 'none';
+    p.textContent = 'Nothing by that name.';
+    box.replaceChildren(p);
     return;
   }
-
-  const shown = results.slice(0, 50);
-  for (const item of shown) {
-    const btn = document.createElement('button');
-    btn.className = 'finder-btn';
-    btn.title = item.tags.join(', ') + ' (' + item.category + ')';
-    btn.textContent = item.symbol;
-    btn.addEventListener('click', () => {
-      add_cust_button(item.symbol);
-      preview_cust_buttons();
-      // Flash feedback
-      btn.classList.add('finder-btn-added');
-      btn.textContent = '\u2713';
-      setTimeout(() => {
-        btn.classList.remove('finder-btn-added');
-        btn.textContent = item.symbol;
-      }, 600);
-    });
-    symbol_finder_results.appendChild(btn);
-  }
-
-  if (results.length > 50) {
-    const more = document.createElement('span');
-    more.className = 'finder-more';
-    more.textContent = '+' + (results.length - 50) + ' more...';
-    symbol_finder_results.appendChild(more);
-  }
-}
-
-symbol_finder_input.addEventListener('input', async (e) => {
-  const query = e.target.value.trim();
-  if (query.length === 0) {
-    symbol_finder_results.innerHTML = '';
-    return;
-  }
-  const results = await searchSymbols(query);
-  renderFinderResults(results);
+  box.replaceChildren(
+    ...results.map((r) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = r.symbol;
+      b.title = `${r.name} (${r.set}). Click to add.`;
+      b.setAttribute('aria-label', `Add ${r.name}`);
+      b.addEventListener('click', () => addCustom(r.symbol));
+      return b;
+    }),
+  );
 });
 
-// ============================================================
-// CUSTOM BUTTONS
-// ============================================================
+// ---------------------------------------------------------------------------
+// Quick popup
 
-function add_cust_button(value = '') {
-  const input = document.createElement('input');
-  input.type = 'text';
-  input.value = value.target ? '' : value;
-  input.className = 'cust-input';
-  input.placeholder = 'Symbol...';
-  input.addEventListener('input', preview_cust_buttons);
-  input.addEventListener('keypress', (e) => {
-    if (e.code === 'Enter') {
-      add_cust_button();
-    }
-  });
-  input.addEventListener('keydown', (e) => {
-    if (
-      (e.code === 'Backspace' && e.shiftKey) ||
-      (e.code === 'Backspace' && e.target.value === '')
-    ) {
-      input.remove();
-      preview_cust_buttons();
-    }
-  });
-  document.getElementById('cust_btn_cont').appendChild(input);
-  input.focus();
+async function showPopupState(enabled) {
+  const access = await hasAllSitesAccess();
+  $('popup_enabled').checked = enabled && access;
+  const note = $('popup_access_note');
+  note.hidden = !(enabled && !access);
+  note.textContent = 'It was on, but the browser no longer lets Symbar run on all sites. Tick it again to allow that.';
 }
 
-function preview_cust_buttons() {
-  const symbols = document.getElementsByClassName('cust-input');
-  const prev = document.getElementById('cust_btn_prev');
-  prev.innerHTML = '';
-  for (let i = 0; i < symbols.length; i++) {
-    if (symbols[i].value.trim()) {
-      const button = document.createElement('button');
-      button.className = 'preview-btn';
-      button.textContent = symbols[i].value;
-      prev.appendChild(button);
-    }
-  }
-}
-
-function save_cust_buttons() {
-  const symbols = document.getElementsByClassName('cust-input');
-  const custom_buttons = [];
-  for (let i = 0; i < symbols.length; i++) {
-    if (symbols[i].value !== '') {
-      custom_buttons.push(symbols[i].value);
-    }
-  }
-  chrome.storage.sync.set({ cust_btns: custom_buttons });
-
-  cust_save_btn.textContent = 'Saved!';
-  cust_save_btn.classList.add('btn-success');
-  setTimeout(() => {
-    cust_save_btn.textContent = 'Save';
-    cust_save_btn.classList.remove('btn-success');
-  }, 1500);
-}
-
-function populate_cust_buttons(data) {
-  for (let i = 0; i < data.length; i++) {
-    add_cust_button(data[i]);
-  }
-  preview_cust_buttons();
-}
-
-// ============================================================
-// EVENT LISTENERS
-// ============================================================
-
-mode_checkbox.addEventListener('change', set_mode);
-popup_checkbox.addEventListener('change', set_popup);
-popup_source_select.addEventListener('change', () => {
-  chrome.storage.sync.set({ popup_source: popup_source_select.value });
-});
-popup_count_slider.addEventListener('input', () => {
-  const val = parseInt(popup_count_slider.value);
-  chrome.storage.sync.set({ popup_count: val });
-  popup_count_output.textContent = val;
-});
-toolbar_height_slider.addEventListener('input', set_toolbar_height);
-cust_btn_adder.addEventListener('click', add_cust_button);
-cust_save_btn.addEventListener('click', save_cust_buttons);
-
-// ============================================================
-// INITIALIZE STATE FROM STORAGE
-// ============================================================
-
-chrome.storage.sync.get(
-  ['mode', 'toolbar_height', 'popup_enabled', 'popup_source', 'popup_count', 'cust_btns'],
-  function (data) {
-    if (data.mode === 'dark') {
-      mode_checkbox.checked = true;
-      applyTheme('dark');
-    }
-
-    if (data.toolbar_height) {
-      toolbar_height_slider.value = data.toolbar_height;
-      toolbar_height_value_output.textContent = data.toolbar_height + '%';
-    }
-
-    popup_checkbox.checked = data.popup_enabled === true;
-
-    if (data.popup_source) {
-      popup_source_select.value = data.popup_source;
-    }
-
-    const count = data.popup_count || 10;
-    popup_count_slider.value = count;
-    popup_count_output.textContent = count;
-
-    if (data.cust_btns && data.cust_btns.length > 0) {
-      populate_cust_buttons(data.cust_btns);
-    } else {
-      add_cust_button();
-    }
-  }
-);
-
-// Tab navigation
-document.querySelectorAll('.nav-link').forEach((link) => {
-  if (link.dataset.tab) {
-    link.addEventListener('click', open_tab);
+$('popup_enabled').addEventListener('change', () => {
+  const box = $('popup_enabled');
+  if (box.checked) {
+    // Straight from the click: the browser only shows its prompt then.
+    api.permissions
+      .request(ALL_SITES)
+      .then((granted) => {
+        box.checked = granted;
+        api.storage.sync.set({ popup_enabled: granted });
+        $('popup_access_note').hidden = true;
+      })
+      .catch(() => {
+        box.checked = false;
+      });
+  } else {
+    api.storage.sync.set({ popup_enabled: false });
+    // Give the access back too; nothing else needs it.
+    api.permissions.remove(ALL_SITES).catch(() => undefined);
   }
 });
+
+$('popup_source').addEventListener('change', () => {
+  api.storage.sync.set({ popup_source: $('popup_source').value });
+});
+
+$('popup_count').addEventListener('input', () => {
+  const value = Number($('popup_count').value);
+  $('popup_count_value').textContent = String(value);
+  api.storage.sync.set({ popup_count: value });
+});
+
+// ---------------------------------------------------------------------------
+// Load
+
+async function load() {
+  const data = { ...DEFAULTS, ...(await api.storage.sync.get(null)) };
+  const mode = data.mode === 'light' ? 'light' : 'dark';
+  $('mode').value = mode;
+  applyTheme(mode);
+  const height = Number(data.toolbar_height) || DEFAULTS.toolbar_height;
+  $('toolbar_height').value = height;
+  $('toolbar_height_value').textContent = `${height}%`;
+  showRecentCount(data.recently_used);
+  custom = (Array.isArray(data.cust_btns) ? data.cust_btns : []).filter(
+    (v) => typeof v === 'string' && v.trim(),
+  );
+  renderCustom();
+  $('popup_source').value = data.popup_source === 'custom' ? 'custom' : 'recent';
+  const count = Number(data.popup_count) || DEFAULTS.popup_count;
+  $('popup_count').value = count;
+  $('popup_count_value').textContent = String(count);
+  await showPopupState(data.popup_enabled === true);
+}
+
+api.storage.onChanged.addListener((changes, area) => {
+  if (area !== 'sync') return;
+  if (changes.recently_used) showRecentCount(changes.recently_used.newValue);
+  if (changes.cust_btns) {
+    custom = (Array.isArray(changes.cust_btns.newValue) ? changes.cust_btns.newValue : []).filter(
+      (v) => typeof v === 'string' && v.trim(),
+    );
+    renderCustom();
+  }
+  if (changes.mode) {
+    $('mode').value = changes.mode.newValue === 'light' ? 'light' : 'dark';
+    applyTheme($('mode').value);
+  }
+});
+
+$('version').textContent = `v${api.runtime.getManifest().version}`;
+$('shortcut_note').hidden = true;
+showTab(location.hash.slice(1));
+load();
+showShortcut();
+wireUsageStatsSwitch($('usage_switch'));
+wirePageToolbar();

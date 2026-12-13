@@ -1,0 +1,381 @@
+/* Shared by Settings and the welcome page. Plain on purpose. */
+:root {
+  --bg: #fbfbf9;
+  --fg: #222;
+  --muted: #66665f;
+  --line: #dcdcd6;
+  --field: #fff;
+  --hover: #f0f0eb;
+  --link: #1f56b8;
+  --warn: #8a4b00;
+  --ok: #2f6b2f;
+  --bad: #a02525;
+  color-scheme: light;
+}
+body.dark {
+  --bg: #1b1b1b;
+  --fg: #e6e6e3;
+  --muted: #a2a29c;
+  --line: #3a3a3a;
+  --field: #252525;
+  --hover: #2f2f2f;
+  --link: #9bb8f2;
+  --warn: #e0b070;
+  --ok: #8fc98f;
+  --bad: #f09090;
+  color-scheme: dark;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font: 15px/1.55 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+a {
+  color: var(--link);
+}
+kbd {
+  font: 13px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  border: 1px solid var(--line);
+  border-bottom-width: 2px;
+  border-radius: 3px;
+  padding: 1px 5px;
+  background: var(--field);
+  white-space: nowrap;
+}
+:focus-visible {
+  outline: 2px solid var(--link);
+  outline-offset: 2px;
+}
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+/* header */
+.site {
+  border-bottom: 1px solid var(--line);
+}
+.site-inner {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 14px 20px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.name {
+  font-weight: 600;
+  font-size: 17px;
+}
+.version {
+  color: var(--muted);
+  font-size: 13px;
+}
+.site nav {
+  margin-left: auto;
+  display: flex;
+  gap: 16px;
+}
+.site nav a {
+  color: var(--muted);
+  text-decoration: none;
+  padding: 2px 0;
+  border-bottom: 2px solid transparent;
+}
+.site nav a:hover {
+  color: var(--fg);
+}
+.site nav a[aria-current='page'] {
+  color: var(--fg);
+  border-bottom-color: var(--fg);
+}
+
+main {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 8px 20px 140px;
+}
+section {
+  padding: 18px 0;
+  border-bottom: 1px solid var(--line);
+}
+section:last-child {
+  border-bottom: 0;
+}
+h1 {
+  font-size: 26px;
+  margin: 28px 0 6px;
+}
+h2 {
+  font-size: 17px;
+  margin: 0 0 10px;
+}
+h3 {
+  font-size: 15px;
+  margin: 18px 0 6px;
+}
+.note {
+  color: var(--muted);
+  font-size: 14px;
+  margin: 4px 0 10px;
+}
+.note.block {
+  display: block;
+  margin: 2px 0 0;
+  max-width: 520px;
+}
+.note.warn {
+  color: var(--warn);
+}
+.tag {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--muted);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  padding: 0 5px;
+  vertical-align: 2px;
+}
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 7px 0;
+}
+.inline {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.range {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.range output {
+  min-width: 3em;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.small-label {
+  display: block;
+  margin: 16px 0 6px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+/* controls */
+input[type='text'],
+input[type='search'],
+input[type='email'],
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+  background: var(--field);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 6px 9px;
+}
+input[type='search'],
+textarea {
+  width: 100%;
+}
+input[type='checkbox'] {
+  width: 18px;
+  height: 18px;
+}
+.btn {
+  font: inherit;
+  font-size: 14px;
+  color: inherit;
+  background: var(--field);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 5px 12px;
+  cursor: pointer;
+}
+.btn:hover {
+  background: var(--hover);
+}
+.btn.primary {
+  background: var(--fg);
+  color: var(--bg);
+  border-color: var(--fg);
+}
+.btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+/* on/off switch (usage stats) */
+.switch {
+  flex: none;
+  position: relative;
+  width: 40px;
+  height: 22px;
+  border-radius: 11px;
+  border: 1px solid var(--line);
+  background: var(--hover);
+  cursor: pointer;
+  padding: 0;
+}
+.switch::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--muted);
+  transition: left 0.12s;
+}
+.switch[aria-checked='true'] {
+  background: var(--fg);
+  border-color: var(--fg);
+}
+.switch[aria-checked='true']::after {
+  left: 20px;
+  background: var(--bg);
+}
+
+/* custom symbols */
+.chips {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.chips li {
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--field);
+}
+.chips .val {
+  padding: 3px 4px 3px 9px;
+  font-size: 17px;
+}
+.chips button {
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 16px;
+  padding: 3px 8px;
+  cursor: pointer;
+}
+.chips button:hover {
+  color: var(--fg);
+}
+.chips .none {
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 14px;
+}
+.add {
+  display: flex;
+  gap: 8px;
+}
+.add input {
+  flex: 1;
+}
+.finder-results {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 8px;
+}
+.finder-results button {
+  min-width: 36px;
+  height: 36px;
+  font-size: 18px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--field);
+  color: inherit;
+  cursor: pointer;
+}
+.finder-results button:hover {
+  background: var(--hover);
+}
+.finder-results .none {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+/* help */
+.steps li,
+ul li {
+  margin-bottom: 6px;
+}
+
+/* bug form */
+.bug-form label {
+  display: block;
+  font-size: 14px;
+  margin: 12px 0 4px;
+}
+.bug-form input[type='email'] {
+  width: 100%;
+  max-width: 360px;
+}
+.bug-note {
+  color: var(--muted);
+  font-size: 13px;
+  margin: 10px 0;
+}
+.bug-status {
+  min-height: 1.5em;
+  font-size: 14px;
+}
+.bug-status[data-kind='ok'] {
+  color: var(--ok);
+}
+.bug-status[data-kind='error'] {
+  color: var(--bad);
+}
+[aria-invalid='true'] {
+  border-color: var(--bad);
+}
+
+/* welcome */
+.lede {
+  font-size: 17px;
+  max-width: 600px;
+}
+.try {
+  margin: 10px 0 4px;
+}
+.try textarea {
+  min-height: 90px;
+}
+.callout {
+  border: 1px solid var(--line);
+  border-left-width: 1px;
+  background: var(--field);
+  border-radius: 4px;
+  padding: 10px 14px;
+  margin: 18px 0 0;
+}
+.sign {
+  color: var(--muted);
+  margin-top: 24px;
+}
+input[type='range'],
+input[type='checkbox'] {
+  accent-color: var(--fg);
+}

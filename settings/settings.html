@@ -1,171 +1,233 @@
 <!DOCTYPE html>
-<html lang="en-US">
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Symbar settings</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="stylesheet" href="../settings/page.css" />
+    <script src="../content/symbols.js"></script>
+    <script src="../content/search.js"></script>
+    <script src="../content/insert.js"></script>
+    <script src="../content/toolbar-style.js"></script>
+    <script src="../content/toolbar.js"></script>
+    <script type="module" src="./settings.js"></script>
+  </head>
 
-<head>
-    <title>Symbar Settings</title>
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="robots" content="nofollow">
-    <meta name="description" content="Settings for Symbar">
-    <link rel="stylesheet" type="text/css" href="./settings.css">
-    <script defer src="./settings.js"></script>
-</head>
-
-<body>
-    <header>
-        <img class="logo" src="../images/icon_32.png" alt="Symbar" />
-        <span class="logo-text">Symbar</span>
-        <nav>
-            <a class="nav-link nav-active-link" data-tab="settings_tab">Settings</a>
-            <a class="nav-link" data-tab="help_tab">How to Use</a>
-            <a class="nav-link" data-tab="faq_tab">FAQ</a>
-            <a class="nav-link" target="_blank" href="https://forms.gle/h4U8VLLSLMkpx2D17">Report Issue</a>
+  <body>
+    <header class="site">
+      <div class="site-inner">
+        <img src="../images/icon_32.png" width="24" height="24" alt="" />
+        <span class="name">Symbar</span>
+        <span class="version" id="version"></span>
+        <nav aria-label="Sections">
+          <a href="#settings" data-tab="settings">Settings</a>
+          <a href="#help" data-tab="help">How to use</a>
+          <a href="#questions" data-tab="questions">Questions</a>
+          <a href="#bug" data-tab="bug">Report a bug</a>
         </nav>
+      </div>
     </header>
 
     <main>
-        <div id="settings_tab" class="tab active-tab">
-            <section>
-                <h2>Appearance</h2>
-                <label class="toggle-row">
-                    <span class="toggle-label">Dark Mode</span>
-                    <input type="checkbox" id="mode_checkbox" class="toggle-input">
-                    <span class="toggle-switch"></span>
-                </label>
-            </section>
+      <div id="settings" class="tab">
+        <section>
+          <h2>Toolbar</h2>
+          <div class="row">
+            <label for="mode">Colours</label>
+            <select id="mode">
+              <option value="dark">Dark</option>
+              <option value="light">Light</option>
+            </select>
+          </div>
+          <div class="row">
+            <label for="toolbar_height">Most it can cover of the window</label>
+            <span class="range">
+              <input type="range" id="toolbar_height" min="10" max="60" step="5" />
+              <output id="toolbar_height_value" for="toolbar_height"></output>
+            </span>
+          </div>
+          <div class="row">
+            <span id="shortcut_label">Keyboard shortcut</span>
+            <span class="inline">
+              <kbd id="shortcut" aria-labelledby="shortcut_label"></kbd>
+              <button type="button" class="btn" id="change_shortcut">Change</button>
+            </span>
+          </div>
+          <p class="note" id="shortcut_note" hidden>
+            In Firefox: open the Add-ons page (about:addons), click the gear, then "Manage Extension
+            Shortcuts".
+          </p>
+          <div class="row">
+            <span>Recently used</span>
+            <span class="inline">
+              <span class="note" id="recent_count"></span>
+              <button type="button" class="btn" id="clear_recent">Clear</button>
+            </span>
+          </div>
+        </section>
 
-            <section>
-                <h2>Toolbar</h2>
-                <div class="setting-row">
-                    <label for="toolbar_height">Toolbar Height</label>
-                    <div class="range-group">
-                        <input type="range" id="toolbar_height" min="10" max="60" class="slider">
-                        <span class="range-value" id="toolbar_height_value"></span>
-                    </div>
-                </div>
-            </section>
+        <section>
+          <h2>Your own symbols</h2>
+          <p class="note">
+            These show up under Custom in the toolbar. Anything works: a letter, a symbol, a short
+            bit of text you type a lot.
+          </p>
+          <ul class="chips" id="custom_list" aria-label="Your symbols"></ul>
+          <form class="add" id="add_custom">
+            <label for="custom_input" class="sr">Add a symbol or text</label>
+            <input type="text" id="custom_input" maxlength="100" placeholder="Type or paste something" />
+            <button type="submit" class="btn">Add</button>
+          </form>
+          <label for="finder" class="small-label">Or find one by name and click it</label>
+          <input type="search" id="finder" placeholder="e.g. degree, arrow, e acute" autocomplete="off" />
+          <div class="finder-results" id="finder_results"></div>
+        </section>
 
-            <section>
-                <h2>Quick Popup <span class="beta-badge">Beta</span></h2>
-                <p class="setting-desc">Show a small floating popup with symbols when you focus a text input. This feature is experimental and may not work on all websites (e.g. Google Docs, or sites with complex event handling).</p>
-                <label class="toggle-row">
-                    <span class="toggle-label">Enable Popup</span>
-                    <input type="checkbox" id="popup_checkbox" class="toggle-input">
-                    <span class="toggle-switch"></span>
-                </label>
-                <div class="setting-row">
-                    <label for="popup_source">Show symbols from</label>
-                    <select id="popup_source" class="setting-select">
-                        <option value="recent">Recently Used</option>
-                        <option value="custom">Custom Symbols</option>
-                    </select>
-                </div>
-                <div class="setting-row">
-                    <label for="popup_count">Number of symbols</label>
-                    <div class="range-group">
-                        <input type="range" id="popup_count" min="3" max="20" class="slider">
-                        <span class="range-value" id="popup_count_value"></span>
-                    </div>
-                </div>
-            </section>
+        <section>
+          <h2>Quick popup <span class="tag">beta</span></h2>
+          <p class="note">
+            A small row of your recent (or custom) symbols above any text box you click into. It has
+            to run on every page to do that, so turning it on asks your browser for access to all
+            sites. The toolbar doesn't need that access. Works on pages you open or reload after
+            turning it on.
+          </p>
+          <div class="row">
+            <label for="popup_enabled">Show the quick popup</label>
+            <input type="checkbox" id="popup_enabled" />
+          </div>
+          <p class="note warn" id="popup_access_note" hidden></p>
+          <div class="row">
+            <label for="popup_source">Show</label>
+            <select id="popup_source">
+              <option value="recent">Recently used</option>
+              <option value="custom">Your own symbols</option>
+            </select>
+          </div>
+          <div class="row">
+            <label for="popup_count">How many</label>
+            <span class="range">
+              <input type="range" id="popup_count" min="3" max="20" />
+              <output id="popup_count_value" for="popup_count"></output>
+            </span>
+          </div>
+        </section>
 
-            <section>
-                <h2>Custom Symbols</h2>
-                <p class="setting-desc">Search for any symbol below, then click it to add it as a custom button. Or type your own text in the inputs.</p>
+        <section>
+          <h2>Usage stats</h2>
+          <div class="row">
+            <span>
+              <span id="usage_label">Share anonymous usage stats</span>
+              <span class="note block" id="usage_desc"
+                >Once a day: version, browser, language, light or dark, whether the quick popup is
+                on, how many custom symbols you have, and how often the toolbar was opened and used.
+                Never which symbols, what you type, or which sites.
+                <a href="https://github.com/mh-anwar/Symbar/blob/main/PRIVACY.md" target="_blank" rel="noopener"
+                  >Privacy policy</a
+                ></span
+              >
+            </span>
+            <button
+              type="button"
+              class="switch"
+              role="switch"
+              id="usage_switch"
+              aria-checked="false"
+              aria-labelledby="usage_label"
+              aria-describedby="usage_desc"
+              disabled
+            ></button>
+          </div>
+        </section>
+      </div>
 
-                <div class="symbol-finder">
-                    <input type="search" id="symbol_finder_search" class="symbol-finder-input" placeholder="Search all symbols (e.g. arrow, pi, degree)..." />
-                    <div id="symbol_finder_results" class="symbol-finder-results"></div>
-                </div>
+      <div id="help" class="tab" hidden>
+        <section>
+          <h2>How to use it</h2>
+          <ol class="steps">
+            <li>
+              Click into the text box you're typing in, then click the Symbar icon in the browser
+              toolbar (or press <kbd class="shortcut-text">Alt+Shift+S</kbd>). If you can't see the
+              icon, click the puzzle piece and pin Symbar.
+            </li>
+            <li>
+              The bar opens along the bottom of the page. Pick a set (French, Math, Arrows…) or
+              search by name: "e acute", "degree", "arrow", "euro".
+            </li>
+            <li>
+              Click a symbol and it's typed where your cursor is. If there's no text box to type
+              into, it's copied instead, and you can paste it with Ctrl+V (Cmd+V on a Mac).
+            </li>
+          </ol>
+          <h3>From the keyboard</h3>
+          <ul>
+            <li>The shortcut opens the bar with the search box ready.</li>
+            <li>Type a name and press Enter to type the first match.</li>
+            <li>Arrow keys move between symbols; Enter types the one you're on.</li>
+            <li>Esc closes the bar and puts you back where you were typing.</li>
+          </ul>
+        </section>
+      </div>
 
-                <h3 class="subsection-title">Your Custom Symbols</h3>
-                <p class="setting-desc">Press <kbd>Enter</kbd> to add another, <kbd>Shift+Backspace</kbd> to remove.</p>
-                <div class="cust-btn-actions">
-                    <button id="add_cust_btn" class="btn btn-secondary">+ Add Manually</button>
-                    <button id="save_cust_btn" class="btn btn-primary">Save</button>
-                </div>
-                <div id="cust_btn_ui">
-                    <div id="cust_btn_cont" class="cust-inputs"></div>
-                    <div id="cust_btn_prev" class="cust-preview"></div>
-                </div>
-            </section>
-        </div>
+      <div id="questions" class="tab" hidden>
+        <section>
+          <h2>Does Symbar collect my data?</h2>
+          <p>
+            Your settings, custom symbols and recent list stay in your browser (browser sync can copy
+            them to your other devices). If you leave usage stats on, a few anonymous counts are sent
+            once a day; see the switch in Settings for exactly what. What you type and the sites you
+            visit are never sent. The
+            <a href="https://github.com/mh-anwar/Symbar/blob/main/PRIVACY.md" target="_blank" rel="noopener"
+              >privacy policy</a
+            >
+            has the details.
+          </p>
+        </section>
+        <section>
+          <h2>Why doesn't it open on some pages?</h2>
+          <p>
+            Browsers don't let extensions run on their own pages (the new tab page, settings, the
+            Chrome Web Store, Firefox Add-ons) or in the built-in PDF viewer. It works on any normal
+            website.
+          </p>
+        </section>
+        <section>
+          <h2>It copied the symbol instead of typing it.</h2>
+          <p>
+            That happens when no text box had the cursor, or the box is inside a frame from another
+            site (some embedded editors and comment boxes). Paste it with Ctrl+V. If it happens in a
+            normal text box, please <a href="#bug" data-tab="bug">tell me</a> which site.
+          </p>
+        </section>
+        <section>
+          <h2>What permissions does it use?</h2>
+          <ul>
+            <li>
+              <strong>activeTab</strong> and <strong>scripting</strong>: open the toolbar on the tab
+              you clicked the icon on, and only that tab.
+            </li>
+            <li><strong>storage</strong>: your settings, custom symbols and recent list.</li>
+            <li><strong>alarms</strong>: the once-a-day usage stats check.</li>
+            <li>
+              Access to all sites only if you turn on the quick popup, because it runs on every page.
+            </li>
+          </ul>
+        </section>
+        <section>
+          <h2>Which browsers?</h2>
+          <p>Chrome, Edge, Brave and other Chromium browsers, and Firefox 140 or newer.</p>
+        </section>
+      </div>
 
-        <div id="help_tab" class="tab">
-            <section>
-                <h2>Getting Started</h2>
-                <div class="help-steps">
-                    <div class="help-step">
-                        <div class="step-number">1</div>
-                        <div class="step-content">
-                            <h3>Pin the Extension</h3>
-                            <p>Click the puzzle piece icon (<strong>Extensions</strong>) in the top-right of your browser, then click the pin icon next to Symbar so it's always visible in your toolbar.</p>
-                        </div>
-                    </div>
-                    <div class="help-step">
-                        <div class="step-number">2</div>
-                        <div class="step-content">
-                            <h3>Open the Toolbar</h3>
-                            <p>Click the Symbar icon in your browser toolbar on any webpage. The symbol toolbar will appear at the bottom of the page.</p>
-                        </div>
-                    </div>
-                    <div class="help-step">
-                        <div class="step-number">3</div>
-                        <div class="step-content">
-                            <h3>Browse or Search</h3>
-                            <p>Use the dropdown to switch between categories (French, Math, Greek, Arrows, Currency, Common) or type in the search bar to find any symbol by name.</p>
-                        </div>
-                    </div>
-                    <div class="help-step">
-                        <div class="step-number">4</div>
-                        <div class="step-content">
-                            <h3>Copy a Symbol</h3>
-                            <p>Click any symbol to copy it to your clipboard. Then paste it wherever you need it with <kbd>Ctrl+V</kbd> (or <kbd>Cmd+V</kbd> on Mac).</p>
-                        </div>
-                    </div>
-                    <div class="help-step">
-                        <div class="step-number">5</div>
-                        <div class="step-content">
-                            <h3>Quick Popup</h3>
-                            <p>Enable the Quick Popup in Settings to see your recently used symbols in a small floating panel whenever you click into a text field.</p>
-                        </div>
-                    </div>
-                </div>
-            </section>
-            <section>
-                <h2>Tips</h2>
-                <ul class="tips-list">
-                    <li>Your recently used symbols appear first for quick access</li>
-                    <li>Add custom symbols in Settings for frequently used text or characters</li>
-                    <li>Use the search bar to find symbols by description (e.g., "infinity", "arrow", "degree")</li>
-                    <li>Minimize the toolbar to a thin bar when you don't need it, but want it handy</li>
-                    <li>The toolbar works on any webpage - just click the extension icon</li>
-                </ul>
-            </section>
-        </div>
-
-        <div id="faq_tab" class="tab">
-            <section>
-                <h2>Do you collect or sell my data?</h2>
-                <p>No. Symbar does not collect, store, or transmit any of your data. All preferences are stored locally in your browser using Chrome's sync storage.</p>
-            </section>
-            <section>
-                <h2>Which browsers are supported?</h2>
-                <p>Symbar works in all Chromium-based browsers including Google Chrome, Microsoft Edge, Brave, Vivaldi, and Opera.</p>
-            </section>
-            <section>
-                <h2>What permissions does Symbar use?</h2>
-                <p>Symbar uses two permissions:</p>
-                <ul>
-                    <li><strong>tabs</strong> &mdash; Required to inject the toolbar into the active webpage when you click the extension icon.</li>
-                    <li><strong>storage</strong> &mdash; Saves your preferences (theme, toolbar height, custom symbols, recently used) so they persist across sessions and sync across your devices.</li>
-                </ul>
-            </section>
-            <section>
-                <h2>Why doesn't the toolbar appear on some pages?</h2>
-                <p>Browser extensions cannot run on internal browser pages (like <code>chrome://</code> URLs, the Chrome Web Store, or extension pages). Try it on any regular website.</p>
-            </section>
-        </div>
+      <div id="bug" class="tab" hidden>
+        <section>
+          <h2>Report a bug</h2>
+          <p class="note">
+            Something not working, or a symbol you wish was there? Tell me here. It goes straight to
+            me.
+          </p>
+          <div id="bug_form"></div>
+        </section>
+      </div>
     </main>
-</body>
-
+  </body>
 </html>

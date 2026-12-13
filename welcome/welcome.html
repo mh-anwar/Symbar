@@ -1,52 +1,101 @@
 <!DOCTYPE html>
-<html lang="en-US">
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Symbar</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="stylesheet" href="../settings/page.css" />
+    <script src="../content/symbols.js"></script>
+    <script src="../content/search.js"></script>
+    <script src="../content/insert.js"></script>
+    <script src="../content/toolbar-style.js"></script>
+    <script src="../content/toolbar.js"></script>
+    <script type="module" src="./welcome.js"></script>
+  </head>
 
-<head>
-    <title>Welcome to Symbar!</title>
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="robots" content="nofollow">
-    <meta name="description" content="Welcome to Symbar">
-    <link rel="stylesheet" type="text/css" href="welcome.css">
-</head>
+  <body>
+    <header class="site">
+      <div class="site-inner">
+        <img src="../images/icon_32.png" width="24" height="24" alt="" />
+        <span class="name">Symbar</span>
+        <nav aria-label="Links">
+          <a href="../settings/settings.html">Settings</a>
+        </nav>
+      </div>
+    </header>
 
-<body>
-    <div class="container">
-        <div class="hero">
-            <img src="../images/icon_128.png" alt="Symbar" class="hero-icon">
-            <h1>Welcome to Symbar</h1>
-            <p class="subtitle">Accents & Symbols Made Easy</p>
+    <main>
+      <div class="callout" id="cant_run" hidden>
+        Symbar can't open on that page. Browsers keep extensions off their own pages (new tab,
+        settings, the extension stores) and the PDF viewer. It works on any normal website, and you
+        can try it right here.
+      </div>
+
+      <h1 id="title">Thanks for installing Symbar</h1>
+      <p class="lede">
+        It's a small bar for typing accents and symbols (é, ñ, ü, °, →, €, π…) on any website,
+        without remembering Alt codes. Click a symbol and it goes where your cursor is.
+      </p>
+
+      <section>
+        <h2>Try it here</h2>
+        <p class="note">
+          Click in the box, then click a symbol in the bar at the bottom. Try searching for "e
+          acute" too.
+        </p>
+        <div class="try">
+          <label for="try_box" class="sr">Practice box</label>
+          <textarea id="try_box" placeholder="Click here, then pick a symbol below"></textarea>
         </div>
+      </section>
 
-        <div class="steps">
-            <div class="step">
-                <div class="step-icon">1</div>
-                <h3>Pin Symbar to Your Toolbar</h3>
-                <p>Click the puzzle piece icon (<strong>Extensions</strong>) in the top-right of your browser, then click the pin icon next to Symbar so it's always one click away.</p>
-            </div>
-            <div class="step">
-                <div class="step-icon">2</div>
-                <h3>Click the Icon</h3>
-                <p>Click the Symbar icon in your browser toolbar on any webpage to open the symbol bar.</p>
-            </div>
-            <div class="step">
-                <div class="step-icon">3</div>
-                <h3>Find Your Symbol</h3>
-                <p>Browse categories or use the search bar to find symbols, accents, arrows, and more.</p>
-            </div>
-            <div class="step">
-                <div class="step-icon">4</div>
-                <h3>Click to Copy</h3>
-                <p>Click any symbol to copy it to your clipboard. Then paste it wherever you need it.</p>
-            </div>
+      <section>
+        <h2>On other sites</h2>
+        <ol class="steps">
+          <li>
+            Pin Symbar so it's one click away: click the puzzle piece next to the address bar, then
+            the pin next to Symbar.
+          </li>
+          <li>
+            Click into the text box you're typing in, then click the Symbar icon, or press
+            <kbd id="shortcut">Alt+Shift+S</kbd>.
+          </li>
+          <li>Pick a symbol. Esc closes the bar.</li>
+        </ol>
+        <p class="note">
+          Your own symbols, colours and the quick popup are in
+          <a href="../settings/settings.html">Settings</a>.
+        </p>
+      </section>
+
+      <section>
+        <div class="row">
+          <span>
+            <span id="usage_label">Share anonymous usage stats</span>
+            <span class="note block" id="usage_desc"
+              >It helps me see whether Symbar gets used and what to fix. Once a day: version,
+              browser, language, a few settings and how often the toolbar was opened and used. Never
+              which symbols, what you type, or which sites. You can turn it off here or in
+              Settings.</span
+            >
+          </span>
+          <button
+            type="button"
+            class="switch"
+            role="switch"
+            id="usage_switch"
+            aria-checked="false"
+            aria-labelledby="usage_label"
+            aria-describedby="usage_desc"
+            disabled
+          ></button>
         </div>
+      </section>
 
-        <div class="cta">
-            <p>Head to any webpage and click the Symbar icon to get started.</p>
-            <p class="hint">You can customize symbols, themes, and more in <a id="open_settings" href="#">Settings</a>.</p>
-        </div>
-    </div>
-
-    <script src="welcome.js"></script>
-</body>
-
+      <p class="sign">
+        Symbar is made by one person. If something doesn't work, Report a bug in Settings comes
+        straight to me. Mohammad
+      </p>
+    </main>
+  </body>
 </html>
