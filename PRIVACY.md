@@ -8,12 +8,12 @@ below, which you can turn off.
 
 ## What it stores, and where
 
-- **Your settings** (light or dark, toolbar size, the quick popup settings),
+- **Your settings** (theme, the quick popup settings),
   **your own symbols** and **your recently used symbols** are saved with your
   browser's `storage.sync`. If browser sync is on, your browser (Google,
   Microsoft or Mozilla) copies them between your own devices, the same way it
   syncs bookmarks. Symbar never sends them anywhere else.
-- **Usage counts** (how many times the toolbar was opened, and how many
+- **Usage counts** (how many times the panel was opened, and how many
   symbols were typed or copied, per day for the last week) and the usage stats
   switch live in `storage.local` on that device only.
 - Removing the extension deletes all of it.
@@ -33,10 +33,10 @@ anonymous events to PostHog (US servers):
 
 - one event when it's installed or updated;
 - once a day: the Symbar version, browser and its version, operating system,
-  language, light or dark, the toolbar size setting, whether the quick popup
+  language, theme (system, light or dark), whether the quick popup
   is on (and showing recent or custom symbols), whether it has access to all
   sites, whether a keyboard shortcut is set, how many custom and recent
-  symbols you have, and counts: toolbar opens, symbols typed and copied
+  symbols you have, and counts: panel opens, symbols typed and copied
   (yesterday and in total) and how many of the last 7 days it was used.
 
 Each install gets a random ID that isn't linked to you or anything else. IP

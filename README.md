@@ -10,8 +10,8 @@ Alt+Shift+S), pick a symbol, and it's typed where your cursor is.
 
 ## What it does
 
-- A bar along the bottom of the page with sets for French, Spanish, German,
-  Portuguese, Italian and more accents, math, super/subscript, Greek, arrows,
+- A small panel in the corner of the page (drag it anywhere) with sets for
+  French, Spanish, German, Portuguese, Italian and more accents, math, super/subscript, Greek, arrows,
   currency and punctuation.
 - Search by name ("e acute", "degree", "arrow").
 - Your recently used symbols, and your own custom symbols or snippets.

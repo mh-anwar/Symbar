@@ -10,8 +10,8 @@ longer needs access to every website.
 - Clicking a symbol types it where your cursor is (inputs, text areas, rich
   editors like Gmail, and editors inside same-site frames), with undo working
   as usual. If there's no text box, or it's inside another site's frame, the
-  symbol is copied and the bar tells you to paste.
-- Keyboard shortcut: Alt+Shift+S (Ctrl+Shift+S on Mac) opens the bar with
+  symbol is copied and the panel tells you to paste.
+- Keyboard shortcut: Alt+Shift+S (Ctrl+Shift+S on Mac) opens the panel with
   search ready. Type a name, press Enter, and it's typed. Arrow keys move
   between symbols, Esc closes and puts you back where you were. Change the
   key in Settings.
@@ -20,7 +20,11 @@ longer needs access to every website.
 - More symbols: lower case French letters (2.0 only had capitals),
   Portuguese, Italian, a "More accents" set (Nordic, Polish, Czech, Turkish,
   Romanian, Hungarian), superscript and subscript digits, dashes and quotes.
-- The bar opens on the set you used last, and on a real set the first time
+- A new look: a small panel in the bottom-right corner instead of a bar
+  across the page. Drag it by its edges and it stays where you put it. Hover
+  a symbol to see its name. Theme (match system, light, dark) and Minimise
+  are in the ⋯ menu.
+- The panel opens on the set you used last, and on a real set the first time
   instead of an empty Recent list.
 - Firefox support (140 and newer).
 - Report a bug from Settings, and an optional anonymous usage stats switch
@@ -34,9 +38,9 @@ longer needs access to every website.
 - Search matched almost anything containing the typed letters ("é" found Ä,
   Ë, Ï, Ü), and found nothing for two words like "e acute".
 - Reinstalling with browser sync on wiped your custom symbols and recent list.
-- Clicking the icon while the bar was minimized closed it instead of bringing
+- Clicking the icon while Symbar was minimised closed it instead of bringing
   it back. Esc now closes it.
-- Websites' own CSS could restyle or break the bar; it's now fully separate
+- Websites' own CSS could restyle or break the toolbar; it's now fully separate
   from the page.
 - The quick popup covered the field above the one you clicked into; it now
   sits beside the box when there's room. It also types instead of copying.
@@ -49,7 +53,9 @@ longer needs access to every website.
   asks for that access when you turn it on.
 - Websites can no longer tell Symbar is installed by loading its files (it
   has no web-accessible files any more).
-- Plainer look for the bar, Settings and the welcome page.
+- Settings and the welcome page are redone: one readable column, and they
+  follow your system's light or dark setting. The toolbar height setting is
+  gone (the panel has one size).
 - Uninstalling opens a short goodbye page instead of a Google Form.
 
 ## 2.0.0
