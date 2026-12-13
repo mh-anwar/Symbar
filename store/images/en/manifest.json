@@ -8,7 +8,8 @@
       "screenshot-4-popup.png",
       "screenshot-5-settings.png"
     ],
-    "smallPromoTile": "promo-small-440x280.png"
+    "smallPromoTile": "promo-small-440x280.png",
+    "marqueePromoTile": "promo-marquee-1400x560.png"
   },
   "firefox": {
     "screenshots": [

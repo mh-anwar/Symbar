@@ -6,7 +6,7 @@
 // ignores --load-extension), draws a few plain scenes on one of the
 // extension's own pages (so the real panel and quick popup scripts run), takes
 // 2x captures, then frames each one with a short caption at 1280×800. Also
-// makes the 440×280 small promo tile. Nothing leaves the machine.
+// makes the 440×280 small and 1400×560 marquee promo tiles. Nothing leaves the machine.
 //
 // Chromium: $CHROME, else the newest ~/.cache/ms-playwright/chromium-*.
 import { spawn } from 'node:child_process';
@@ -417,6 +417,21 @@ const promoSmall = (text) => `<!doctype html><html><head><style>${CSS}
   <div class="keys"><span>é</span><span>ñ</span><span class="on">→</span><span>€</span><span>°</span><span>π</span><span>ü</span></div>
 </body></html>`;
 
+// Same as the small tile, scaled up for the 1400×560 marquee.
+const promoMarquee = (text) => `<!doctype html><html><head><style>${CSS}
+  body{--w:1400px;--h:560px;padding:0 128px;display:flex;flex-direction:column;justify-content:center;gap:28px}
+  .mark{display:flex;align-items:center;gap:24px;font-size:64px;font-weight:600;letter-spacing:-.015em}
+  .mark img{width:96px;height:96px}
+  p{margin:0;font-size:34px;line-height:1.35;color:#4a4a46}
+  .keys{display:flex;gap:14px;margin-top:28px}
+  .keys span{width:76px;height:76px;display:grid;place-items:center;font-size:38px;background:#fff;border:1px solid #d6d6d2;border-radius:11px}
+  .keys span.on{border-color:#2b5fc7;background:#dfe7f7}
+</style></head><body>
+  <div class="mark"><img src="${icon}">Symbar</div>
+  <p>${text}</p>
+  <div class="keys"><span>é</span><span>ñ</span><span>ü</span><span>ç</span><span class="on">→</span><span>€</span><span>°</span><span>π</span><span>²</span><span>—</span></div>
+</body></html>`;
+
 const SHOTS = [
   ['compose', (c) => windowFrame(rawFile('compose'), c.compose, 'mail.example.com')],
   ['search', (c) => closeUp(rawFile('search'), c.search, 640, false)],
@@ -439,6 +454,9 @@ for (const [i, [name, build]] of SHOTS.entries()) {
 await framer.size(440, 280, 1);
 await framer.html(promoSmall(CAPTIONS.promo));
 await framer.shot(join(out, 'promo-small-440x280.png'));
+await framer.size(1400, 560, 1);
+await framer.html(promoMarquee(CAPTIONS.promo));
+await framer.shot(join(out, 'promo-marquee-1400x560.png'));
 
 writeFileSync(
   join(out, 'manifest.json'),
@@ -446,7 +464,11 @@ writeFileSync(
     {
       locale: 'en',
       // Upload in this order. Chrome, Edge and Firefox take the same 1280×800 set.
-      chrome: { screenshots: files.map((s) => s.file), smallPromoTile: 'promo-small-440x280.png' },
+      chrome: {
+        screenshots: files.map((s) => s.file),
+        smallPromoTile: 'promo-small-440x280.png',
+        marqueePromoTile: 'promo-marquee-1400x560.png',
+      },
       firefox: { screenshots: files.map((s) => s.file) },
       captions: Object.fromEntries(files.map((s) => [s.file, s.caption])),
     },
@@ -454,7 +476,7 @@ writeFileSync(
     2,
   ) + '\n',
 );
-console.log(`store/images/en: ${files.length} screenshots + promo tile`);
+console.log(`store/images/en: ${files.length} screenshots + 2 promo tiles`);
 
 proc.kill();
 await sleep(300);
