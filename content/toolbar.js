@@ -37,6 +37,7 @@
     minimized: false,
     shortcut: '',
     shortcutUsed: false,
+    searched: false, // search_used is reported once per open
     pos: null, // { right, bottom } in px from the window's corner; null = docked
   };
 
@@ -71,6 +72,16 @@
     if (!alive()) return;
     try {
       api.runtime.sendMessage({ type: 'symbar:count', what }).catch?.(() => undefined);
+    } catch {
+      // ignore
+    }
+  }
+
+  /** Tell the background a panel action was used (lib/telemetry.js; just the action, never a symbol). */
+  function feature(action, option) {
+    if (!alive()) return;
+    try {
+      api.runtime.sendMessage({ type: 'symbar:feature', action, option }).catch?.(() => undefined);
     } catch {
       // ignore
     }
@@ -251,6 +262,10 @@
 
     searchBox.addEventListener('input', () => {
       state.query = searchBox.value;
+      if (!state.searched && state.query.trim()) {
+        state.searched = true;
+        feature('search_used');
+      }
       render();
     });
     searchBox.addEventListener('keydown', (e) => {
@@ -354,7 +369,9 @@
     };
     ui.panel.classList.add('dragging');
     ui.panel.setPointerCapture?.(e.pointerId);
+    let moved = false;
     const move = (ev) => {
+      moved = true;
       state.pos = {
         right: start.right - (ev.clientX - start.x),
         bottom: start.bottom - (ev.clientY - start.y),
@@ -371,6 +388,7 @@
       }
       placeHost();
       set('local', { [POS_KEY]: state.pos });
+      if (moved) feature('toolbar_moved');
     };
     ui.panel.addEventListener('pointermove', move);
     ui.panel.addEventListener('pointerup', up);
@@ -420,12 +438,15 @@
       state.mode = action.slice(6);
       applyTheme();
       set('sync', { mode: state.mode });
+      feature('theme_changed', state.mode);
     } else if (action === 'minimise') {
       setMinimized(true);
+      feature('toolbar_minimised');
     } else if (action === 'dock') {
       state.pos = null;
       placeHost();
       set('local', { [POS_KEY]: null });
+      feature('toolbar_docked');
     }
   }
 
@@ -736,6 +757,7 @@
     state.shortcutUsed = state.shortcutUsed || local[SHORTCUT_USED_KEY] === true;
     state.pos = validPos(local[POS_KEY]);
     state.query = '';
+    state.searched = false;
     state.minimized = false;
     const known = tabList().some((t) => t.id === data.last_category);
     state.tab = known ? data.last_category : state.recent.length ? 'recent' : SETS[0]?.id;

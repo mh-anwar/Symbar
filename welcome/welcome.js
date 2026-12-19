@@ -1,14 +1,19 @@
 // Welcome page: a practice box with the real toolbar, and the shortcut.
 import { currentShortcut, wirePageToolbar } from '../lib/page-toolbar.js';
+import { installErrorCapture, trackPageOpened } from '../lib/telemetry.js';
+
+installErrorCapture('welcome');
 
 const api = globalThis.browser ?? globalThis.chrome;
 const $ = (id) => document.getElementById(id);
 
 // Opened because the icon was clicked somewhere Symbar can't run.
-if (location.hash === '#cant-run') {
+const cantRun = location.hash === '#cant-run';
+if (cantRun) {
   $('cant_run').hidden = false;
   $('title').textContent = 'Symbar';
 }
+trackPageOpened('welcome', cantRun ? 'cant_run' : undefined);
 
 // 'system' (the default) is left to prefers-color-scheme in page.css.
 api.storage.sync.get('mode').then((data) => {

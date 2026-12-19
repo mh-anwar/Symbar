@@ -1,6 +1,6 @@
 # Symbar privacy policy
 
-_Last updated: 2026-12-13_
+_Last updated: 2026-12-19_
 
 Also at https://mohammadanwar.dev/extensions/symbar/privacy, linked from
 Symbar's Settings.
@@ -25,6 +25,9 @@ below, which you can turn off.
     totals and how many days you've used it);
   - `symbar_telemetry`: the usage stats switch, the random install ID and
     when the last daily stats were sent;
+  - `symbar_telemetry_caps`: how many usage events and errors were sent
+    today (in `storage.session` where the browser has it, cleared when the
+    browser closes);
   - `symbar_rate_ask`: whether you've answered or closed "Is Symbar
     helping?";
   - `symbar_panel_pos`: where you dragged the panel;
@@ -52,7 +55,21 @@ anonymous events to PostHog (US servers):
   is on (and showing recent or custom symbols), whether it has access to all
   sites, whether a keyboard shortcut is set, how many custom and recent
   symbols you have, and counts: panel opens, symbols typed and copied
-  (yesterday and in total) and how many of the last 7 days it was used.
+  (yesterday and in total) and how many of the last 7 days it was used;
+- when you open one of Symbar's own pages (Settings and its tabs, the
+  welcome page) or use a feature: how the panel was opened (icon or
+  shortcut), that it couldn't open on a page (not which page), the first
+  time a symbol was typed or copied (not which), whether a shortcut is set,
+  a setting changed (which one and its new on/off, choice or number),
+  searching in the panel (not what), a custom symbol added or removed (not
+  which), and the like. Each is one name from a fixed list;
+- Symbar's own errors: the error type, its message with any web addresses,
+  email addresses and long numbers taken out, and where in Symbar's code it
+  happened (file, function, line). Errors from the websites you visit are
+  ignored.
+
+At most 200 page and feature events and 20 errors a day are sent, and the
+same error only once a day.
 
 Each install gets a random ID that isn't linked to you or anything else. IP
 addresses are discarded and no location is looked up. Never sent: which

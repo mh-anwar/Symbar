@@ -16,6 +16,14 @@ Planned as 2.1.1, once it's been seen working in a real, editable Doc.
   acts like Docs, not yet in a document you can edit. Google Sheets isn't
   covered, and the quick popup doesn't work inside Docs.
 
+### Changed
+
+- Anonymous usage stats (when on) also say which of Symbar's own pages were
+  opened, which features were used (how the panel was opened, the first
+  symbol typed, settings changed; never which symbol or what you typed),
+  and Symbar's own errors, with web and email addresses taken out. At most
+  200 events and 20 errors a day. See PRIVACY.md.
+
 ## 2.1.0 (2026-12-13)
 
 Symbols now go straight into the text box you're typing in, and Symbar no
