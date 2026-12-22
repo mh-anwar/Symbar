@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Symbar - Accents & Symbols Made Easy",
   "short_name": "Symbar",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "author": "Mohammad Anwar",
   "description": "Type accents and symbols like é, ñ, ° and → on any website. Pick one from a small panel and it's typed where your cursor is.",
   "offline_enabled": true,

@@ -9,7 +9,7 @@ extension does.
 - Not on Firefox Add-ons or Edge Add-ons yet.
 
 Don't mention Google Docs or Slides here until that's been seen working in an
-editable Doc and shipped (see the Unreleased entry in CHANGELOG.md).
+editable Doc and shipped (see the 2.2.0 entry in CHANGELOG.md).
 
 ## Name
 

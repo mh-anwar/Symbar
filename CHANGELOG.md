@@ -1,8 +1,9 @@
 # Changelog
 
-## Unreleased
+## 2.2.0 (2026-12-21)
 
-Planned as 2.1.1, once it's been seen working in a real, editable Doc.
+The anonymous usage stats now say a bit more, and there's a first fix for
+typing into Google Docs and Slides (not yet tried in a Doc you can edit).
 
 ### Fixed
 
@@ -18,11 +19,14 @@ Planned as 2.1.1, once it's been seen working in a real, editable Doc.
 
 ### Changed
 
-- Anonymous usage stats (when on) also say which of Symbar's own pages were
-  opened, which features were used (how the panel was opened, the first
-  symbol typed, settings changed; never which symbol or what you typed),
-  and Symbar's own errors, with web and email addresses taken out. At most
-  200 events and 20 errors a day. See PRIVACY.md.
+- Anonymous usage stats, while the switch in Settings is on, now also send:
+  which of Symbar's own screens you open (Settings and its tabs, the welcome
+  page), which features you use (how the panel was opened, searching,
+  settings changed, a custom symbol added or removed, whether a shortcut is
+  set, the first time a symbol was typed), and Symbar's own errors, with web
+  and email addresses taken out. They never say which symbol, what you typed
+  or which sites you visit. At most 200 of these events and 20 errors a day.
+  The switch text in Settings says this too. See PRIVACY.md.
 
 ## 2.1.0 (2026-12-13)
 
