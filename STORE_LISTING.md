@@ -19,24 +19,27 @@ Symbar - Accents & Symbols Made Easy
 
 ## Summary (132 characters max)
 
-Type accents, symbols, arrows and special characters on any page. Click one and it goes where your cursor is.
+Type accents and symbols like é, ñ, ° and → on any website. Pick one from a small panel and it's typed where your cursor is.
 
-(From `description` in manifest.json.)
+(From `description` in manifest.json, 124 characters.)
 
 ## Full description
 
-Symbar lets you type accents, symbols and special characters on any website: é, ñ, ü, ç, °, →, €, π, ², — and a few hundred more.
+Symbar adds a small panel for typing accents and symbols on any website, like é, ñ, ü, ç, °, →, €, π and ². There are about 650 of them.
 
-Click the toolbar icon or press Alt+Shift+S (Ctrl+Shift+S on Mac), pick a symbol, and it's typed where your cursor is. That works in normal text boxes and in rich editors like Gmail. If there's nowhere to type, the symbol is copied so you can paste it.
+Click the Symbar icon or press Alt+Shift+S (Ctrl+Shift+S on a Mac) and pick one. It's typed where your cursor is, in normal text boxes and in editors like Gmail. If there's no text box, the symbol is copied so you can paste it.
 
-- Sets for French, Spanish, German, Portuguese, Italian and other accents, plus math, superscript and subscript, Greek, arrows, currency and punctuation.
-- Search by plain names: "e acute", "degree", "em dash", "squared".
-- Your recent symbols, and your own custom symbols or snippets.
-- Works from the keyboard: the shortcut, search and Enter, arrow keys, Esc.
-- An optional quick popup with your recent symbols next to any text box.
-- Light and dark, following your system.
+What it has:
 
-It only runs on the tab where you open it and asks for no site access when you install it.
+- Sets for French, Spanish, German, Portuguese, Italian and other European accents, plus math, superscripts and subscripts, Greek, arrows, currency and punctuation
+- Search by name, like "e acute", "degree" or "squared"
+- The symbols you used recently
+- Your own symbols or short bits of text
+- Keyboard use: open it with the shortcut, type a name and press Enter, move with the arrow keys, close with Esc
+- An optional quick popup with your recent symbols next to the text box you click into
+- Light and dark themes
+
+Symbar only runs on the tab where you open it and doesn't ask for access to all sites when you install it. It sends anonymous usage stats, which never include what you type, the sites you visit or which symbols you use. You can turn them off in Settings.
 
 ## Screenshots and promo tiles
 
@@ -75,3 +78,7 @@ only into the active tab when the user clicks the toolbar icon or presses the sh
 scripting). The optional host permission <all_urls> is only requested if the user turns on the optional
 "quick popup" in Settings. "alarms" is used for an hourly check that sends one anonymous usage ping a day
 (described in the privacy policy).
+
+2.2.0 adds no permissions. The anonymous usage stats (on by default, with a switch in Settings) now also
+say which of Symbar's own pages were opened, which features were used and Symbar's own errors, with web
+and email addresses taken out. Never which symbols, what was typed or which sites. See the privacy policy.
