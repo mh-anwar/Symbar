@@ -11,15 +11,23 @@ import { BUG_FORM_PATH, answerRateAsk, rateAskDue } from './lib/rate-ask.js';
 import {
   TELEMETRY_ALARM,
   TELEMETRY_KEY,
+  handleContentError,
   handleTelemetryInstalled,
+  installErrorCapture,
   maybeSendDailyPing,
+  reportError,
+  trackFeature,
   updateUninstallUrl,
 } from './lib/telemetry.js';
 
 const api = globalThis.browser ?? globalThis.chrome;
 
+installErrorCapture('background');
+const report = (error) => reportError(error, 'background');
+
 const TOGGLE_COMMAND = 'toggle-toolbar';
 const TOOLBAR_FILES = [
+  'content/report-errors.js',
   'content/symbols.js',
   'content/search.js',
   'content/insert.js',
@@ -68,6 +76,7 @@ async function toggleToolbar(tab, via) {
   }
   // Explain instead of doing nothing (the "it's broken" moment), and offer a
   // place to try it.
+  trackFeature('toolbar_unavailable', { source: via });
   await api.tabs
     .create({ url: api.runtime.getURL('welcome/welcome.html#cant-run'), index: tab.index + 1 })
     .catch(() => undefined);
@@ -92,13 +101,38 @@ api.commands.onCommand.addListener((command, tab) => {
 // ---------------------------------------------------------------------------
 // Messages from the toolbar and Symbar's pages
 
+/** Panel actions the toolbar may report ('symbar:feature'); trackFeature checks the rest. */
+const PANEL_ACTIONS = ['search_used', 'theme_changed', 'toolbar_minimised', 'toolbar_moved', 'toolbar_docked'];
+
+/** How the panel was opened, and the first symbol ever typed or copied (never which). */
+function afterUse(kind, usage, sender) {
+  if (kind === 'open' || kind === 'shortcut_open') {
+    trackFeature('toolbar_opened', { source: kind === 'open' ? 'icon' : 'shortcut' });
+    return;
+  }
+  const t = usage?.totals;
+  if (!t || t.insert + t.copy + t.popup_insert !== 1) return;
+  // Only compared with our own welcome page; the URL itself is never sent.
+  const welcome = typeof sender.url === 'string' && sender.url.startsWith(api.runtime.getURL('welcome/'));
+  trackFeature('first_symbol', {
+    option: kind === 'copy' ? 'copy' : 'insert',
+    source: kind === 'popup_insert' ? 'quick_popup' : welcome ? 'welcome' : 'toolbar',
+  });
+}
+
 api.runtime.onMessage.addListener((message, sender, sendResponse) => {
   // Only our own content scripts and pages can reach this listener (no
   // externally_connectable), but check anyway and accept known shapes only.
   if (sender.id !== api.runtime.id || !message || typeof message !== 'object') return false;
   if (message.type === 'symbar:count' && USAGE_KINDS.includes(message.what)) {
-    recordUse(api.storage.local, message.what).catch(() => undefined);
+    recordUse(api.storage.local, message.what).then((usage) => afterUse(message.what, usage, sender), report);
+  } else if (message.type === 'symbar:error') {
+    handleContentError(message);
+  } else if (message.type === 'symbar:feature' && PANEL_ACTIONS.includes(message.action)) {
+    const option = message.action === 'theme_changed' ? message.option : undefined;
+    trackFeature(message.action, { option, source: 'toolbar' });
   } else if (message.type === 'symbar:open-settings') {
+    trackFeature('settings_opened', { source: 'toolbar' });
     api.runtime.openOptionsPage().catch?.(() => undefined);
   } else if (message.type === 'symbar:rate-check') {
     rateAskDue(api.storage.local).then(
@@ -107,6 +141,7 @@ api.runtime.onMessage.addListener((message, sender, sendResponse) => {
     );
     return true;
   } else if (message.type === 'symbar:rate') {
+    trackFeature('rate_answered', { option: message.answer });
     answerRateAsk(api.storage.local, message.answer)
       .then((url) => {
         if (!url) return undefined;
@@ -114,7 +149,7 @@ api.runtime.onMessage.addListener((message, sender, sendResponse) => {
         if (typeof sender.tab?.index === 'number') tab.index = sender.tab.index + 1;
         return api.tabs.create(tab);
       })
-      .catch(() => undefined);
+      .catch(report);
   }
   return false;
 });
@@ -126,33 +161,37 @@ api.runtime.onInstalled.addListener((details) => {
   (async () => {
     const stored = await api.storage.sync.get(Object.keys(DEFAULTS)).catch(() => ({}));
     const missing = missingDefaults(stored);
-    if (Object.keys(missing).length) await api.storage.sync.set(missing).catch(() => undefined);
+    if (Object.keys(missing).length) await api.storage.sync.set(missing).catch(report);
     if (details.reason === 'install') {
       await api.tabs.create({ url: api.runtime.getURL('welcome/welcome.html') }).catch(() => undefined);
     }
     await handleTelemetryInstalled(details.reason, details.previousVersion).catch(() => undefined);
-    await syncQuickPopup().catch(() => undefined);
+    if (details.reason === 'install') {
+      // A suggested key another extension already has is left unset.
+      trackFeature('shortcut_status', { value_bool: (await shortcutText()) !== '', source: 'install' });
+    }
+    await syncQuickPopup().catch(report);
     await updateUninstallUrl();
   })();
 });
 
 api.runtime.onStartup.addListener(() => {
-  syncQuickPopup().catch(() => undefined);
+  syncQuickPopup().catch(report);
 });
 
 api.storage.onChanged.addListener((changes, area) => {
-  if (area === 'sync' && changes.popup_enabled) syncQuickPopup().catch(() => undefined);
+  if (area === 'sync' && changes.popup_enabled) syncQuickPopup().catch(report);
   if (area === 'local' && changes[TELEMETRY_KEY]) updateUninstallUrl();
 });
 
 // Site access for the quick popup, or Firefox's data collection choice,
 // changed in the browser's own settings.
 api.permissions.onAdded?.addListener(() => {
-  syncQuickPopup().catch(() => undefined);
+  syncQuickPopup().catch(report);
   updateUninstallUrl();
 });
 api.permissions.onRemoved?.addListener(() => {
-  syncQuickPopup().catch(() => undefined);
+  syncQuickPopup().catch(report);
   updateUninstallUrl();
 });
 

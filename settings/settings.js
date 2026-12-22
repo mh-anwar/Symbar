@@ -5,8 +5,10 @@ import { ALL_SITES, hasAllSitesAccess } from '../lib/quick-popup.js';
 import { wireUsageStatsSwitch } from '../lib/usage-stats-switch.js';
 import { mountBugReportForm } from '../lib/bug-report-form.js';
 import { REVIEW_URL, otherExtensions } from '../lib/rate-ask.js';
-import { isFirefox } from '../lib/telemetry.js';
+import { installErrorCapture, isFirefox, reportError, trackFeature, trackPageOpened } from '../lib/telemetry.js';
 import { currentShortcut, openShortcutSettings, wirePageToolbar } from '../lib/page-toolbar.js';
+
+installErrorCapture('settings');
 
 const api = globalThis.browser ?? globalThis.chrome;
 const $ = (id) => document.getElementById(id);
@@ -20,9 +22,12 @@ let custom = [];
 
 const TABS = ['settings', 'help', 'questions', 'bug'];
 let bugForm = null;
+let shownTab = null;
 
 function showTab(name) {
   if (!TABS.includes(name)) name = 'settings';
+  if (name !== shownTab) trackPageOpened('settings', name);
+  shownTab = name;
   for (const t of TABS) $(t).hidden = t !== name;
   for (const a of document.querySelectorAll('.site nav a')) {
     if (a.dataset.tab === name) a.setAttribute('aria-current', 'page');
@@ -57,10 +62,12 @@ const normalizeMode = (m) => (m === 'light' || m === 'dark' ? m : 'system');
 $('mode').addEventListener('change', () => {
   api.storage.sync.set({ mode: $('mode').value });
   applyTheme($('mode').value);
+  trackFeature('theme_changed', { option: $('mode').value, source: 'options' });
 });
 
 async function showShortcut() {
   const key = await currentShortcut();
+  trackFeature('shortcut_status', { value_bool: key !== '', source: 'options' });
   $('shortcut').textContent = key || 'Not set';
   for (const el of document.querySelectorAll('.shortcut-text')) el.textContent = key || 'your shortcut';
 }
@@ -68,6 +75,7 @@ async function showShortcut() {
 $('change_shortcut').addEventListener('click', async () => {
   const opened = await openShortcutSettings().catch(() => false);
   $('shortcut_note').hidden = opened;
+  trackFeature('shortcut_change_clicked', { value_bool: opened });
 });
 
 function showRecentCount(list) {
@@ -78,6 +86,7 @@ function showRecentCount(list) {
 
 $('clear_recent').addEventListener('click', () => {
   api.storage.sync.set({ recently_used: [] });
+  trackFeature('recent_cleared');
 });
 
 // ---------------------------------------------------------------------------
@@ -106,6 +115,7 @@ function renderCustom() {
       remove.addEventListener('click', () => {
         custom.splice(i, 1);
         saveCustom();
+        trackFeature('custom_symbol_removed');
       });
       li.append(val, remove);
       return li;
@@ -118,17 +128,19 @@ function saveCustom() {
   api.storage.sync.set({ cust_btns: custom });
 }
 
-function addCustom(value) {
+/** `how`: 'typed' (the box) or 'finder' (picked from the search). */
+function addCustom(value, how) {
   const v = String(value).trim();
   if (!v || custom.includes(v) || custom.length >= CUSTOM_MAX) return false;
   custom.push(v);
   saveCustom();
+  trackFeature('custom_symbol_added', { option: how });
   return true;
 }
 
 $('add_custom').addEventListener('submit', (e) => {
   e.preventDefault();
-  if (addCustom($('custom_input').value)) $('custom_input').value = '';
+  if (addCustom($('custom_input').value, 'typed')) $('custom_input').value = '';
   $('custom_input').focus();
 });
 
@@ -154,7 +166,7 @@ $('finder').addEventListener('input', () => {
       b.textContent = r.symbol;
       b.title = `${r.name} (${r.set}). Click to add.`;
       b.setAttribute('aria-label', `Add ${r.name}`);
-      b.addEventListener('click', () => addCustom(r.symbol));
+      b.addEventListener('click', () => addCustom(r.symbol, 'finder'));
       return b;
     }),
   );
@@ -181,12 +193,17 @@ $('popup_enabled').addEventListener('change', () => {
         box.checked = granted;
         api.storage.sync.set({ popup_enabled: granted });
         $('popup_access_note').hidden = true;
+        if (granted) trackFeature('setting_changed', { setting: 'popup_enabled', value_bool: true });
+        else trackFeature('popup_access_denied');
       })
-      .catch(() => {
+      .catch((error) => {
+        // Saying no resolves false; this is the request itself failing.
         box.checked = false;
+        reportError(error, 'settings');
       });
   } else {
     api.storage.sync.set({ popup_enabled: false });
+    trackFeature('setting_changed', { setting: 'popup_enabled', value_bool: false });
     // Give the access back too; nothing else needs it.
     api.permissions.remove(ALL_SITES).catch(() => undefined);
   }
@@ -194,6 +211,7 @@ $('popup_enabled').addEventListener('change', () => {
 
 $('popup_source').addEventListener('change', () => {
   api.storage.sync.set({ popup_source: $('popup_source').value });
+  trackFeature('setting_changed', { setting: 'popup_source', option: $('popup_source').value });
 });
 
 $('popup_count').addEventListener('input', () => {
@@ -201,13 +219,21 @@ $('popup_count').addEventListener('input', () => {
   $('popup_count_value').textContent = String(value);
   api.storage.sync.set({ popup_count: value });
 });
+// Once the slider is let go, not on every step.
+$('popup_count').addEventListener('change', () => {
+  trackFeature('setting_changed', { setting: 'popup_count', value_num: Number($('popup_count').value) });
+});
 
 // ---------------------------------------------------------------------------
 // Rate Symbar (no Firefox listing yet) and the other extensions
 
+/** Usage stats names for the other extensions' links. */
+const EXTENSION_OPTIONS = { StayFocused: 'stayfocused', InstaBlocker: 'instablocker', 'Custom New Tab': 'custom_new_tab' };
+
 function showStoreLinks() {
   const firefox = isFirefox();
   $('rate_link').href = REVIEW_URL;
+  $('rate_link').addEventListener('click', () => trackFeature('rate_link_clicked'));
   $('rate_line').hidden = firefox;
   const parts = ['Also by me: '];
   otherExtensions(firefox).forEach((ext, i) => {
@@ -217,6 +243,7 @@ function showStoreLinks() {
     a.target = '_blank';
     a.rel = 'noopener';
     a.textContent = ext.name;
+    a.addEventListener('click', () => trackFeature('other_extension_clicked', { option: EXTENSION_OPTIONS[ext.name] }));
     parts.push(a, ` (${ext.about})`);
   });
   $('also_by').replaceChildren(...parts);
