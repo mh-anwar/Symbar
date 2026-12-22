@@ -1,0 +1,57 @@
+name: Release
+
+# Publishes to the Chrome Web Store on a version tag.
+# Bump manifest.json and package.json on main, then: `git tag v2.2.0 && git push origin v2.2.0`.
+# Each store is skipped until its secrets exist. Symbar has no Firefox listing yet.
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Tag matches manifest.json version
+        run: test "${GITHUB_REF_NAME#v}" = "$(node -p 'require("./manifest.json").version')"
+
+      - name: Test
+        run: npm test
+
+      - name: Build zips and lint for Firefox
+        run: npm run lint
+
+      - name: Create GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*.zip
+          generate_release_notes: true
+
+      # Secrets go only to the steps that need them, never to npm ci or the tests.
+      - name: Which stores are set up
+        id: stores
+        env:
+          CHROME: ${{ secrets.CHROME_EXTENSION_ID != '' && secrets.CHROME_SERVICE_ACCOUNT_JSON != '' }}
+        run: |
+          echo "chrome=$CHROME"
+          echo "chrome=$CHROME" >> "$GITHUB_OUTPUT"
+
+      - name: Submit to Chrome Web Store
+        if: ${{ !cancelled() && steps.stores.outputs.chrome == 'true' }}
+        env:
+          CHROME_EXTENSION_ID: ${{ secrets.CHROME_EXTENSION_ID }}
+          CHROME_SERVICE_ACCOUNT_JSON: ${{ secrets.CHROME_SERVICE_ACCOUNT_JSON }}
+        run: node scripts/cws-publish.mjs "dist/symbar-${GITHUB_REF_NAME#v}-chrome.zip"
