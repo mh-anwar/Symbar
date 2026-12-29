@@ -303,7 +303,9 @@
     });
     // Clicks elsewhere in the panel close the menu.
     panel.addEventListener('click', (e) => {
-      if (!ui.menu.hidden && !e.target.closest('.menu') && e.target !== menuBtn && !menuBtn.contains(e.target)) {
+      // The Close button's click still bubbles after it tears down this panel.
+      if (ui?.panel !== panel) return;
+      if (!menu.hidden && !e.target.closest('.menu') && e.target !== menuBtn && !menuBtn.contains(e.target)) {
         closeMenu(false);
       }
     });
@@ -313,7 +315,7 @@
       wrap.addEventListener(type, (e) => e.stopPropagation());
     }
 
-    tracker = createFieldTracker((node) => node === host);
+    tracker = createFieldTracker((node) => node === host || node === searchBox);
     tracker.captureNow();
     document.documentElement.append(host);
     darkQuery?.addEventListener?.('change', applyTheme);

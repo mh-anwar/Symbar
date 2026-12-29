@@ -24,7 +24,14 @@ api.storage.sync.get('mode').then((data) => {
 wirePageToolbar();
 
 currentShortcut().then((key) => {
-  $('shortcut').textContent = key || 'a shortcut you set in Settings';
+  $('shortcut').textContent = key;
+  $('key_hint').hidden = !key;
+  $('set_key').hidden = !!key;
+  $('search_symbols').addEventListener('click', () => {
+    // Restore the insertion target even if the practice panel was closed.
+    $('try_box').focus();
+    globalThis.SymbarToolbar.open({ shortcut: key, via: 'welcome', focusSearch: true });
+  });
   // The practice toolbar, open from the start (not counted as a real use).
   globalThis.SymbarToolbar?.open({ shortcut: key, via: 'welcome' });
 });
