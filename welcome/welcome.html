@@ -39,13 +39,13 @@
       <section>
         <h2>Try it here</h2>
         <p class="hint">
-          Click in the box, then click a symbol in the panel in the corner. Try searching for "e
-          acute" too.
+          Pick a symbol in the panel to type it here. Or search for “e acute” and press Enter to type é.
         </p>
         <div class="try">
           <label for="try_box" class="sr">Practice box</label>
           <textarea id="try_box" placeholder="Click here, then pick a symbol in the panel"></textarea>
         </div>
+        <button type="button" class="btn" id="search_symbols">Search for a symbol</button>
       </section>
 
       <section>
@@ -56,8 +56,9 @@
             the pin next to Symbar.
           </li>
           <li>
-            Click into the text box you're typing in, then click the Symbar icon, or press
-            <kbd id="shortcut">Alt+Shift+S</kbd>.
+            Click into the text box you're typing in, then click the Symbar icon.
+            <span id="key_hint" hidden>Or press <kbd id="shortcut"></kbd>.</span>
+            <a id="set_key" href="../settings/settings.html#change_shortcut" hidden>Set a keyboard shortcut</a>
           </li>
           <li>Pick a symbol. Esc closes the panel. You can drag it anywhere by its edges.</li>
         </ol>

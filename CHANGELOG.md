@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.2.1
+
+- Closing the panel now returns the cursor to your text box, even from the
+  menu. Closing it no longer triggers an error.
+- On the welcome page, use **Search for a symbol** to reopen the panel and
+  try typing an accent. If no keyboard shortcut is assigned, there’s a link
+  to set one up.
+
 ## 2.2.0 (2026-12-21)
 
 The anonymous usage stats now say a bit more, and there's a first fix for

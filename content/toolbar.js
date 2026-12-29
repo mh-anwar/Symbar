@@ -232,7 +232,7 @@
       if (b) runMenu(b.dataset.action);
     });
     menu.addEventListener('keydown', onMenuKey);
-    closeBtn.addEventListener('click', () => close());
+    closeBtn.addEventListener('click', () => close(true));
     mini.addEventListener('click', () => setMinimized(false));
     ask.addEventListener('click', (e) => {
       const b = e.target.closest('button[data-answer]');
@@ -303,7 +303,9 @@
     });
     // Clicks elsewhere in the panel close the menu.
     panel.addEventListener('click', (e) => {
-      if (!ui.menu.hidden && !e.target.closest('.menu') && e.target !== menuBtn && !menuBtn.contains(e.target)) {
+      // The Close button's click still bubbles after it tears down this panel.
+      if (ui?.panel !== panel) return;
+      if (!menu.hidden && !e.target.closest('.menu') && e.target !== menuBtn && !menuBtn.contains(e.target)) {
         closeMenu(false);
       }
     });
@@ -313,7 +315,7 @@
       wrap.addEventListener(type, (e) => e.stopPropagation());
     }
 
-    tracker = createFieldTracker((node) => node === host);
+    tracker = createFieldTracker((node) => node === host || node === searchBox);
     tracker.captureNow();
     document.documentElement.append(host);
     darkQuery?.addEventListener?.('change', applyTheme);
@@ -778,9 +780,10 @@
 
   async function showRateAsk() {
     if (!alive()) return;
+    const panel = ui;
     try {
       const due = await api.runtime.sendMessage({ type: 'symbar:rate-check' });
-      if (due === true && ui) ui.ask.hidden = false;
+      if (due === true && ui === panel) panel.ask.hidden = false;
     } catch {
       // background not reachable; ask another time
     }
@@ -790,6 +793,8 @@
   function close(refocus) {
     if (!host) return;
     const t = tracker;
+    clearTimeout(note.timer);
+    noteUntil = 0;
     host.remove();
     try {
       api.storage.onChanged.removeListener(onStorage);
