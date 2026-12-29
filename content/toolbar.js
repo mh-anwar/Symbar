@@ -232,7 +232,7 @@
       if (b) runMenu(b.dataset.action);
     });
     menu.addEventListener('keydown', onMenuKey);
-    closeBtn.addEventListener('click', () => close());
+    closeBtn.addEventListener('click', () => close(true));
     mini.addEventListener('click', () => setMinimized(false));
     ask.addEventListener('click', (e) => {
       const b = e.target.closest('button[data-answer]');
@@ -780,9 +780,10 @@
 
   async function showRateAsk() {
     if (!alive()) return;
+    const panel = ui;
     try {
       const due = await api.runtime.sendMessage({ type: 'symbar:rate-check' });
-      if (due === true && ui) ui.ask.hidden = false;
+      if (due === true && ui === panel) panel.ask.hidden = false;
     } catch {
       // background not reachable; ask another time
     }
@@ -792,6 +793,8 @@
   function close(refocus) {
     if (!host) return;
     const t = tracker;
+    clearTimeout(note.timer);
+    noteUntil = 0;
     host.remove();
     try {
       api.storage.onChanged.removeListener(onStorage);

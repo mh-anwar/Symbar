@@ -26,6 +26,7 @@ it('reopens the practice panel and inserts the first search result at the caret'
   expect(SymbarToolbar.isOpen()).toBe(false);
 
   const box = document.getElementById('try_box');
+  expect(document.activeElement).toBe(box);
   box.value = 'caf!';
   box.setSelectionRange(3, 3);
   document.getElementById('search_symbols').click();
