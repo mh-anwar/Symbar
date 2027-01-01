@@ -42,15 +42,17 @@ Symbar only runs on the tab where you open it and doesn't ask for access to all 
 
 ## Screenshots and promo tiles
 
-In `store/images/en/`, made with `npm run store:images` (1280×800):
+In `store/images/en/`, made with `npm run store:images`. Every store takes the same five (1280×800),
+in this order:
 
-1. `screenshot-1-compose.png`: Type é, ñ, → and € anywhere
+1. `screenshot-1-type.png`: Type é, ñ, → or € on any site
 2. `screenshot-2-search.png`: Find any accent by name
-3. `screenshot-3-dark.png`: Math, arrows, Greek and money too
-4. `screenshot-4-popup.png`: Recent symbols, right by the box
-5. `screenshot-5-settings.png`: Add your own symbols and snippets
+3. `screenshot-3-sets.png`: Math, arrows, Greek and money too
+4. `screenshot-4-recent.png`: Recent symbols, right by the box (the optional quick popup)
+5. `screenshot-5-own.png`: Add your own symbols and words
 
-Small promo tile `promo-small-440x280.png`, marquee `promo-marquee-1400x560.png`.
+Chrome and Edge: small promo tile `promo-small-440x280.png`, marquee `promo-marquee-1400x560.png`.
+Edge's logo: `edge-logo-300x300.png`.
 
 ## Links
 

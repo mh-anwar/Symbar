@@ -3,13 +3,16 @@
 //   npm run store:images
 //
 // Loads dist/chrome into headless Chromium (Playwright's build; branded Chrome
-// ignores --load-extension), draws a few plain scenes on one of the
-// extension's own pages (so the real panel and quick popup scripts run), takes
-// 2x captures, then frames each one with a short caption at 1280×800. Also
-// makes the 440×280 small and 1400×560 marquee promo tiles. Nothing leaves the machine.
+// ignores --load-extension) and draws one plain page per picture on one of the
+// extension's own pages, so the real panel and quick popup scripts run on it.
+// The line is text on that page, set as large as it goes, and the panel is open
+// over it: what you see is what a 1280x800 window shows at 160%. Also makes the
+// 440x280 small and 1400x560 marquee promo tiles and Edge's 300x300 logo.
+// Nothing leaves the machine.
 //
 // Chromium: $CHROME, else the newest ~/.cache/ms-playwright/chromium-*.
-import { spawn } from 'node:child_process';
+// Fonts: store/fonts/, and DejaVu Sans from the system for the rarer symbols.
+import { execFileSync, spawn } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
@@ -20,14 +23,13 @@ const ext = join(root, 'dist/chrome');
 const out = join(root, 'store/images/en');
 if (!existsSync(join(ext, 'manifest.json'))) throw new Error('Run `npm run package` first');
 
-// One per image, sentence case, short.
+// One per image, in the order a stranger needs them. Sentence case, short.
 const CAPTIONS = {
-  compose: 'Type é, ñ, → and € anywhere',
+  type: 'Type é, ñ, → or € on any site',
   search: 'Find any accent by name',
-  dark: 'Math, arrows, Greek and money too',
-  popup: 'Recent symbols, right by the box',
-  settings: 'Add your own symbols and snippets',
-  promo: 'Accents and symbols, typed where your cursor is.',
+  sets: 'Math, arrows, Greek and money too',
+  recent: 'Recent symbols, right by the box',
+  own: 'Add your own symbols and words',
 };
 
 // ── Browser ──────────────────────────────────────────────────────────────────
@@ -47,30 +49,26 @@ function findChromium() {
 }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const port = 9400 + (process.pid % 500);
 const profile = mkdtempSync(join(tmpdir(), 'symbar-store-'));
 // Pin the fonts so the output doesn't depend on what else is installed: Inter
-// for the UI's system-ui, Noto and DejaVu for symbols Inter doesn't have.
-for (const dir of ['/usr/share/fonts/opentype/inter', '/usr/share/fonts/truetype/dejavu']) {
-  if (!existsSync(dir)) throw new Error(`${dir} missing: install fonts-inter and fonts-dejavu-core`);
-}
+// for the UI's system-ui, IBM Plex Sans for the large type, and DejaVu for the
+// symbols those two don't have.
+const [dejaVu, dejaVuFile] = execFileSync('fc-match', ['-f', '%{family}\n%{file}', 'DejaVu Sans'], { encoding: 'utf8' }).split('\n');
+if (!dejaVu.startsWith('DejaVu Sans')) throw new Error('DejaVu Sans missing: install it (fonts-dejavu-core, dejavu_fonts)');
 const fontsConf = join(profile, 'fonts.conf');
 const prefer = (family) =>
-  `<alias><family>${family}</family><prefer><family>Inter</family><family>Noto Sans</family><family>DejaVu Sans</family></prefer></alias>`;
+  `<match target="pattern"><test name="family"><string>${family}</string></test><edit name="family" mode="prepend_first" binding="strong"><string>Inter</string></edit></match>`;
 writeFileSync(
   fontsConf,
   `<?xml version="1.0"?><!DOCTYPE fontconfig SYSTEM "fonts.dtd"><fontconfig>
-  <dir>/usr/share/fonts/opentype/inter</dir><dir>/usr/share/fonts/opentype/noto</dir>
-  <dir>/usr/share/fonts/truetype/noto</dir><dir>/usr/share/fonts/truetype/dejavu</dir>
-  <dir>/usr/share/fonts/truetype/liberation</dir>
-  ${prefer('sans-serif')}${prefer('system-ui')}${prefer('Arial')}
+  <dir>${join(root, 'store/fonts')}</dir><dir>${dirname(dejaVuFile)}</dir>
+  ${['system-ui', 'sans', 'sans-serif'].map(prefer).join('')}
   <cachedir>${join(profile, 'fontcache')}</cachedir></fontconfig>`,
 );
 const proc = spawn(
   findChromium(),
   [
     '--headless=new',
-    '--no-sandbox',
     '--hide-scrollbars',
     '--lang=en-US',
     '--font-render-hinting=none',
@@ -78,7 +76,7 @@ const proc = spawn(
     '--no-first-run',
     // Usage stats never leave a development install, but make sure.
     '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1',
-    `--remote-debugging-port=${port}`,
+    '--remote-debugging-port=0',
     `--user-data-dir=${profile}`,
     `--disable-extensions-except=${ext}`,
     `--load-extension=${ext}`,
@@ -86,6 +84,9 @@ const proc = spawn(
   ],
   { stdio: 'ignore', env: { ...process.env, TZ: 'UTC', LANG: 'en_US.UTF-8', FONTCONFIG_FILE: fontsConf } },
 );
+process.on('exit', () => proc.kill()); // also when a picture fails
+// Chromium picks a free port and writes it here.
+let port;
 const http = async (path, method = 'GET') => (await fetch(`http://127.0.0.1:${port}${path}`, { method })).json();
 
 async function openTab({ width, height, scale = 2 }) {
@@ -193,9 +194,10 @@ async function openTab({ width, height, scale = 2 }) {
 
 // The extension opens welcome.html on install; that tab gives us its ID.
 let id;
-for (let i = 0; i < 80 && !id; i++) {
+for (let i = 0; i < 160 && !id; i++) {
   await sleep(250);
   try {
+    port = readFileSync(join(profile, 'DevToolsActivePort'), 'utf8').split('\n')[0];
     const t = (await http('/json')).find((x) => x.url.endsWith('/welcome/welcome.html'));
     if (t) id = new URL(t.url).host;
   } catch {
@@ -204,259 +206,210 @@ for (let i = 0; i < 80 && !id; i++) {
 }
 if (!id) throw new Error('extension did not load');
 const page = (p) => `chrome-extension://${id}/${p}`;
-const raw = mkdtempSync(join(tmpdir(), 'symbar-raw-'));
-const rawFile = (name) => join(raw, `${name}.png`);
-
 // ── Scenes ───────────────────────────────────────────────────────────────────
 // Drawn on the Settings page (it already loads the panel's scripts), with its
-// own content and styles swapped for a plain stand-in website.
-const SCENE_CSS = `
-  html,body{margin:0;height:100%}
-  body{background:#f1f1ef;color:#222;font:15px/1.55 Arial,sans-serif}
-  .mail{width:350px;margin:32px 0 0 40px;background:#fff;border:1px solid #dadad6;border-radius:6px}
-  .line{padding:10px 16px;border-bottom:1px solid #ececea}
-  .line span{color:#777;display:inline-block;width:70px}
-  .body{padding:16px;min-height:220px;outline:none}
-  form{width:420px;margin:48px 0 0 48px}
-  label{display:block;font-size:13px;color:#666;margin:14px 0 4px}
-  input{font:15px Arial,sans-serif;width:240px;padding:7px 9px;border:1px solid #c9c9c4;border-radius:5px;background:#fff;color:#222}
-  input:focus{outline:2px solid #2b5fc7;outline-offset:-1px}
-  @media (prefers-color-scheme: dark){
-    body{background:#1b1b1b;color:#ddd}
-    .mail{background:#262626;border-color:#383838}
-    .line{border-color:#333}
-    .line span{color:#999}
-  }`;
-const MAIL = `<div class="mail">
-  <div class="line"><span>To</span>claire.dubois@example.fr</div>
-  <div class="line"><span>Subject</span>Merci pour samedi</div>
-  <div id="body" class="body" contenteditable="true">Salut Claire,<br><br>Merci encore pour le déjeuner samedi, c'était vraiment sympa. On se voit au café la semaine prochaine ?</div>
-</div>`;
-const MATHS = `<div class="mail">
-  <div class="line"><span>To</span>study-group@example.edu</div>
-  <div class="line"><span>Subject</span>Question 4</div>
-  <div id="body" class="body" contenteditable="true">I think the answer is x² + 2x − 3 = 0, so x = 1 or x = −3.<br><br>Then the area is 4π cm² ≈ 12.6 cm² → </div>
-</div>`;
+// own content and styles swapped out. Sizes are CSS px of a window zoomed to
+// 1280 / its width.
+const OUT = [1280, 800];
+const BLUE = '#336bef'; // the icon's two colours
+const YELLOW = '#ffff00';
+const NIGHT = '#0c1838';
+const BASE = `
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;overflow:hidden}
+  body{position:relative;font:700 60px/1.06 'IBM Plex Sans','DejaVu Sans',sans-serif;letter-spacing:-.03em}
+  body>*{position:absolute;margin:0;white-space:nowrap}
+  b{font-weight:inherit}`;
 
-const scene = (tab, markup) =>
-  tab.run(`(() => {
+async function scene(tab, { width, height, css, html, scheme = 'light', sync, pos }) {
+  await tab.scheme(scheme);
+  await tab.size(width, height, OUT[0] / width);
+  await tab.run(`Promise.all([
+    chrome.storage.sync.set(${JSON.stringify({
+      mode: 'system',
+      recently_used: ['ñ', 'è', '—', 'ü', '°', 'ç', '→', 'é'], // oldest first
+      cust_btns: ['ñ', '—', '✓', '½', 'Merci !', 'Best, Ana'],
+      popup_enabled: false,
+      ...sync,
+    })}),
+    chrome.storage.local.set({ symbar_shortcut_used: true, symbar_panel_pos: ${JSON.stringify(pos ?? null)} }),
+  ])`);
+  await tab.run(`(() => {
     globalThis.SymbarToolbar?.close();
     for (const el of document.querySelectorAll('link[rel=stylesheet], style')) el.remove();
     const style = document.createElement('style');
-    style.textContent = ${JSON.stringify(SCENE_CSS)};
+    style.textContent = ${JSON.stringify(BASE + css)};
     document.head.append(style);
     document.body.className = '';
-    document.body.innerHTML = ${JSON.stringify(markup)};
-    document.title = 'Symbar';
+    document.body.innerHTML = ${JSON.stringify(html)};
   })()`);
+}
 
-// Put the caret at the end of the stand-in message.
-const caretAtEnd = (tab) =>
-  tab.run(`(() => {
-    const el = document.getElementById('body');
+/** Opens the panel with the caret at the end of #text, and points at `symbol`. */
+async function panel(tab, symbol) {
+  await tab.run(`(() => {
+    const el = document.getElementById('text');
+    if (!el) return;
     el.focus();
     const r = document.createRange(); r.selectNodeContents(el); r.collapse(false);
     const s = getSelection(); s.removeAllRanges(); s.addRange(r);
   })()`);
+  await tab.run(`globalThis.SymbarToolbar.open({ via: 'welcome', shortcut: 'Alt+Shift+S' })`, 500);
+  if (!symbol) return;
+  const k = await tab.box('symbar-toolbar', `.sym[data-value="${symbol}"]`);
+  await tab.hover(k.x + k.width / 2, k.y + k.height / 2);
+}
 
-const seed = (tab, sync) =>
-  tab.run(`Promise.all([
-    chrome.storage.sync.set(${JSON.stringify({
-      mode: 'system',
-      recently_used: ['ñ', 'è', '—', 'ü', '°', 'ç', '→', 'é'], // oldest first
-      cust_btns: ['ñ', '—', '✓', '¯\\_(ツ)_/¯', 'Merci !'],
-      popup_enabled: false,
-      ...sync,
-    })}),
-    chrome.storage.local.set({ symbar_shortcut_used: true, symbar_panel_pos: null }),
-  ])`);
+rmSync(out, { recursive: true, force: true });
+mkdirSync(out, { recursive: true });
+const files = [];
+const save = async (tab, name) => {
+  const file = `screenshot-${files.length + 1}-${name}.png`;
+  await tab.shot(join(out, file));
+  files.push({ file, caption: CAPTIONS[name] });
+};
+/** The symbols in a line, in the second colour. */
+const marked = (line) => line.replace(/[éñ→€]/g, '<b>$&</b>');
 
-// Shown a little larger than life (820 → 960) in the window frames.
-const tab = await openTab({ width: 820, height: 480 });
+const tab = await openTab({ width: 800, height: 500, scale: 1.6 });
 await tab.go(page('settings/settings.html'));
 
-// 1. A French email, the panel open on French, hovering é.
-await tab.scheme('light');
-await seed(tab, { last_category: 'french' });
-await scene(tab, MAIL);
-await caretAtEnd(tab);
-await tab.run(`globalThis.SymbarToolbar.open({ via: 'welcome', shortcut: 'Alt+Shift+S' })`, 500);
-let k = await tab.box('symbar-toolbar', '.sym[data-value="é"]');
-await tab.hover(k.x + k.width / 2, k.y + k.height / 2);
-await tab.shot(rawFile('compose'));
+// 1. The line itself, in a text box, with the panel that typed its symbols.
+await scene(tab, {
+  width: 800,
+  height: 500,
+  css: `body{background:${BLUE};color:#fff} #text{left:32px;top:14px;width:760px;outline:none;font-size:98px;line-height:1.1} #text b{color:${YELLOW}}`,
+  html: `<div id="text" contenteditable="true" spellcheck="false">${marked(CAPTIONS.type).replace(' or', '<br>or').replace(' any', '<br>any')}</div>`,
+  sync: { last_category: 'french' },
+  pos: { right: 16, bottom: 16 },
+});
+await panel(tab, 'é');
+await save(tab, 'type');
 
-// 2. Searching, just the panel, on a see-through background.
-await tab.hover(10, 10);
-await tab.run(`document.body.replaceChildren(); document.body.style.background = 'transparent'`);
-await tab.send('Emulation.setDefaultBackgroundColorOverride', { color: { r: 0, g: 0, b: 0, a: 0 } });
+// 2. A name in the search box, and the letter it finds.
+await scene(tab, {
+  width: 800,
+  height: 500,
+  css: `body{background:${YELLOW};color:${NIGHT}} p{left:30px;top:20px;font-size:62px} i{left:14px;top:48px;font-style:normal;font-size:540px;line-height:1;color:${BLUE}}`,
+  html: `<i>é</i><p>${CAPTIONS.search}</p>`,
+  sync: { last_category: 'french' },
+  pos: { right: 30, bottom: 30 },
+});
+await panel(tab);
 const search = await tab.box('symbar-toolbar', '.search');
 await tab.click(search.x + 40, search.y + search.height / 2);
-await tab.type('acute');
-let first = await tab.box('symbar-toolbar', '.grid .sym:nth-child(3)');
-await tab.hover(first.x + first.width / 2, first.y + first.height / 2);
-// Lift it off the bottom edge so its shadow fits in the capture.
-let foot = await tab.box('symbar-toolbar', '.foot');
-await tab.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: foot.x + 300, y: foot.y + 10, button: 'left', clickCount: 1 });
-await tab.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: foot.x + 260, y: foot.y - 30, button: 'left', buttons: 1 });
-await tab.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: foot.x + 260, y: foot.y - 30, button: 'left', clickCount: 1 });
-await sleep(200);
-first = await tab.box('symbar-toolbar', '.grid .sym:nth-child(3)');
-await tab.hover(first.x + first.width / 2, first.y + first.height / 2);
-const panel = await tab.box('symbar-toolbar', '.panel');
-const pad = 32;
-await tab.shot(rawFile('search'), {
-  x: panel.x - pad,
-  y: panel.y - pad,
-  width: panel.width + pad * 2,
-  height: panel.height + pad * 2,
+await tab.type('e acute');
+const found = await tab.box('symbar-toolbar', '.grid .sym');
+await tab.hover(found.x + found.width / 2, found.y + found.height / 2);
+await save(tab, 'search');
+
+// 3. One of each of the other sets, next to the panel in its dark theme.
+await scene(tab, {
+  width: 800,
+  height: 500,
+  scheme: 'dark',
+  css: `body{background:${NIGHT};color:#fff} p{left:30px;top:20px;font-size:47px} div{left:428px;top:84px;width:360px;display:grid;grid-template-columns:1fr 1fr;justify-items:center;font-size:214px;line-height:.94;color:${YELLOW}}`,
+  html: `<p>${CAPTIONS.sets}</p><div><span>≠</span><span>→</span><span>Ω</span><span>€</span></div>`,
+  sync: { last_category: 'math' },
+  pos: { right: 398, bottom: 36 },
 });
+await panel(tab, '≠');
+await save(tab, 'sets');
 
-await tab.send('Emulation.setDefaultBackgroundColorOverride', {});
-
-// 3. Dark, a maths message, the Math set.
-await tab.scheme('dark');
-await seed(tab, { last_category: 'math' });
-await scene(tab, MATHS);
-await caretAtEnd(tab);
-await tab.run(`globalThis.SymbarToolbar.open({ via: 'welcome' })`, 500);
-k = await tab.box('symbar-toolbar', '.sym[data-value="π"]');
-await tab.hover(k.x + k.width / 2, k.y + k.height / 2);
-await tab.shot(rawFile('dark'));
-
-// 4. The quick popup beside a form field.
-await tab.scheme('light');
-await seed(tab, { popup_enabled: true, popup_source: 'recent', popup_count: 6 });
-await scene(
-  tab,
-  `<form><label for="name">Name</label><input id="name" value="Zoë Müller">
-   <label for="city">City</label><input id="city" value="Montr">
-   <label for="street">Street</label><input id="street"></form>`,
-);
-await tab.run(`globalThis.SymbarToolbar?.close()`);
+// 4. The quick popup beside a text box.
+await scene(tab, {
+  width: 480,
+  height: 300,
+  css: `body{background:#fff;color:${BLUE}} p{left:22px;top:14px;font-size:54px;white-space:normal;width:430px}
+    input{left:22px;top:192px;width:190px;height:56px;padding:0 12px;font:700 38px 'IBM Plex Sans';letter-spacing:-.02em;color:${NIGHT};background:#fff;border:3px solid ${BLUE};border-radius:0;outline:none}`,
+  html: `<p>${CAPTIONS.recent}</p><input id="city" value="Montr" spellcheck="false">`,
+  sync: { popup_enabled: true, popup_source: 'recent', popup_count: 5 },
+});
 await tab.run(
   `new Promise((ok) => { const s = document.createElement('script'); s.src = '../content/popup.js'; s.onload = ok; document.head.append(s); })`,
 );
-const city = await tab.run(`(() => { const r = document.getElementById('city').getBoundingClientRect(); return { x: r.right - 4, y: r.top + r.height / 2 }; })()`);
-await tab.click(city.x, city.y);
+await tab.click(196, 220);
 await sleep(600);
-const pop = await tab.box('symbar-popup', '.pop');
-const formBox = await tab.run(`(() => { const r = document.querySelector('form').getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; })()`);
-const left = formBox.x - 32;
-const top = formBox.y - 24;
-await tab.shot(rawFile('popup'), {
-  x: left,
-  y: top,
-  width: Math.max(pop.x + pop.width, formBox.x + formBox.w) - left + 32,
-  height: formBox.h + 48,
-});
+await tab.box('symbar-popup', '.pop');
+await save(tab, 'recent');
 
-// 5. Settings: your own symbols, with the finder in use.
-await seed(tab, {});
-await tab.size(820, 480);
+// 5. Settings: your own symbols.
+await tab.size(640, 900, 3);
+await tab.scheme('light');
 await tab.go(page('settings/settings.html'), 900);
 await tab.run(`(() => {
   const f = document.getElementById('finder');
   f.value = 'arrow'; f.dispatchEvent(new Event('input', { bubbles: true }));
-  const h = [...document.querySelectorAll('h2')].find((x) => x.textContent.includes('Your own'));
-  window.scrollTo(0, h.getBoundingClientRect().top + scrollY - 40);
+  f.blur();
 })()`);
-await tab.shot(rawFile('settings'));
+const own = await tab.run(`(() => {
+  const r = [...document.querySelectorAll('h2')].find((x) => x.textContent.includes('Your own')).closest('section').getBoundingClientRect();
+  return { x: r.x - 24, y: r.y + scrollY + 2, width: r.width + 48, height: r.height };
+})()`);
+const ownShot = join(profile, 'own.png');
+await tab.shot(ownShot, own);
 
-// ── Frames ───────────────────────────────────────────────────────────────────
-const b64 = (file) => readFileSync(file).toString('base64');
-const img = (file) => `data:image/png;base64,${b64(file)}`;
+// ── Posters ──────────────────────────────────────────────────────────────────
+const img = (file) => `data:image/png;base64,${readFileSync(file).toString('base64')}`;
 const icon = img(join(root, 'images/icon_128.png'));
+const poster = async (file, width, height, css, html) => {
+  await tab.size(width, height, 1);
+  await tab.html(`<!doctype html><html><head><style>${BASE}${css}</style></head><body>${html}</body></html>`);
+  await tab.shot(join(out, file));
+};
 
-const CSS = `
-  *{box-sizing:border-box}
-  html,body{margin:0}
-  body{width:var(--w);height:var(--h);overflow:hidden;position:relative;background:#ecece9;color:#1f1f1e;
-    font-family:Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
-  h1{font-weight:600;font-size:44px;line-height:1.15;letter-spacing:-.015em;margin:0}
-  .name{position:absolute;right:64px;top:62px;display:flex;align-items:center;gap:10px;font-size:17px;font-weight:600;color:#4a4a46}
-  .name img{width:26px;height:26px}
-  .edge{box-shadow:0 0 0 1px rgba(0,0,0,.09),0 10px 30px rgba(0,0,0,.08)}
-`;
+await tab.go('about:blank', 100);
+await poster(
+  'screenshot-5-own.png',
+  ...OUT,
+  `body{background:${BLUE};color:${YELLOW}} p{left:0;width:1280px;text-align:center;bottom:36px;font-size:80px} div{left:150px;top:0;padding-top:22px;background:#fbfbf9} img{display:block;width:980px}`,
+  `<div><img src="${img(ownShot)}"></div><p>${CAPTIONS.own}</p>`,
+);
+files.push({ file: 'screenshot-5-own.png', caption: CAPTIONS.own });
 
-// A page in a plain browser window under the caption.
-const windowFrame = (shot, caption, address) => `<!doctype html><html><head><style>${CSS}
-  body{--w:1280px;--h:800px}
-  h1{position:absolute;left:64px;top:56px}
-  .win{position:absolute;left:160px;top:150px;width:960px;border-radius:10px;overflow:hidden;background:#fff}
-  .bar{height:38px;display:flex;align-items:center;padding:0 14px;background:#e2e2df;border-bottom:1px solid #d2d2ce}
-  .url{flex:1;max-width:520px;height:24px;border-radius:6px;background:#f7f7f5;color:#666;font-size:13px;display:flex;align-items:center;padding:0 12px}
-  .win img{display:block;width:960px}
-</style></head><body>
-  <h1>${caption}</h1>
-  <div class="win edge"><div class="bar"><span class="url">${address}</span></div><img src="${img(shot)}"></div>
-  <div class="name"><img src="${icon}">Symbar</div>
-</body></html>`;
+// The name, the icon and a row of symbols that doesn't end.
+await poster(
+  'promo-small-440x280.png',
+  440,
+  280,
+  `body{background:${YELLOW};color:${NIGHT}} div{left:12px;top:-8px;font-size:178px;line-height:1;color:${BLUE};letter-spacing:-.01em}
+   img{left:20px;bottom:18px;width:88px;height:88px} p{left:124px;bottom:22px;font-size:84px;line-height:84px}`,
+  `<div>éñ→€</div><img src="${icon}"><p>Symbar</p>`,
+);
+await poster(
+  'promo-marquee-1400x560.png',
+  1400,
+  560,
+  `body{background:${YELLOW};color:${NIGHT}} div{left:36px;top:-14px;font-size:366px;line-height:1;color:${BLUE};letter-spacing:-.01em}
+   img{left:56px;bottom:40px;width:160px;height:160px} p{left:246px;bottom:44px;font-size:172px;line-height:150px}`,
+  `<div>éñ→€π½</div><img src="${icon}"><p>Symbar</p>`,
+);
 
-// A close-up of the UI, large, with the caption to its left.
-const closeUp = (shot, caption, width, framed = true) => `<!doctype html><html><head><style>${CSS}
-  body{--w:1280px;--h:800px;display:flex;align-items:center;gap:72px;padding:0 64px}
-  h1{flex:1;max-width:440px;text-wrap:balance}
-  .shot{width:${width}px;display:block;border-radius:12px}
-</style></head><body>
-  <h1>${caption}</h1>
-  <img class="shot${framed ? ' edge' : ''}" src="${img(shot)}">
-  <div class="name"><img src="${icon}">Symbar</div>
-</body></html>`;
-
-const promoSmall = (text) => `<!doctype html><html><head><style>${CSS}
-  body{--w:440px;--h:280px;padding:40px 36px;display:flex;flex-direction:column;gap:14px}
-  .mark{display:flex;align-items:center;gap:14px;font-size:30px;font-weight:600}
-  .mark img{width:52px;height:52px}
-  p{margin:0;font-size:18px;line-height:1.4;color:#4a4a46;max-width:330px}
-  .keys{display:flex;gap:8px;margin-top:auto}
-  .keys span{width:44px;height:44px;display:grid;place-items:center;font-size:22px;background:#fff;border:1px solid #d6d6d2;border-radius:7px}
-  .keys span.on{border-color:#2b5fc7;background:#dfe7f7}
-</style></head><body>
-  <div class="mark"><img src="${icon}">Symbar</div>
-  <p>${text}</p>
-  <div class="keys"><span>é</span><span>ñ</span><span class="on">→</span><span>€</span><span>°</span><span>π</span><span>ü</span></div>
-</body></html>`;
-
-// Same as the small tile, scaled up for the 1400×560 marquee.
-const promoMarquee = (text) => `<!doctype html><html><head><style>${CSS}
-  body{--w:1400px;--h:560px;padding:0 128px;display:flex;flex-direction:column;justify-content:center;gap:28px}
-  .mark{display:flex;align-items:center;gap:24px;font-size:64px;font-weight:600;letter-spacing:-.015em}
-  .mark img{width:96px;height:96px}
-  p{margin:0;font-size:34px;line-height:1.35;color:#4a4a46}
-  .keys{display:flex;gap:14px;margin-top:28px}
-  .keys span{width:76px;height:76px;display:grid;place-items:center;font-size:38px;background:#fff;border:1px solid #d6d6d2;border-radius:11px}
-  .keys span.on{border-color:#2b5fc7;background:#dfe7f7}
-</style></head><body>
-  <div class="mark"><img src="${icon}">Symbar</div>
-  <p>${text}</p>
-  <div class="keys"><span>é</span><span>ñ</span><span>ü</span><span>ç</span><span class="on">→</span><span>€</span><span>°</span><span>π</span><span>²</span><span>—</span></div>
-</body></html>`;
-
-const SHOTS = [
-  ['compose', (c) => windowFrame(rawFile('compose'), c.compose, 'mail.example.com')],
-  ['search', (c) => closeUp(rawFile('search'), c.search, 640, false)],
-  ['dark', (c) => windowFrame(rawFile('dark'), c.dark, 'mail.example.com')],
-  ['popup', (c) => closeUp(rawFile('popup'), c.popup, 620)],
-  ['settings', (c) => windowFrame(rawFile('settings'), c.settings, 'Symbar settings')],
-];
-
-rmSync(out, { recursive: true, force: true });
-mkdirSync(out, { recursive: true });
-const framer = await openTab({ width: 1280, height: 800, scale: 1 });
-const files = [];
-for (const [i, [name, build]] of SHOTS.entries()) {
-  const file = `screenshot-${i + 1}-${name}.png`;
-  await framer.size(1280, 800, 1);
-  await framer.html(build(CAPTIONS));
-  await framer.shot(join(out, file));
-  files.push({ file, caption: CAPTIONS[name] });
-}
-await framer.size(440, 280, 1);
-await framer.html(promoSmall(CAPTIONS.promo));
-await framer.shot(join(out, 'promo-small-440x280.png'));
-await framer.size(1400, 560, 1);
-await framer.html(promoMarquee(CAPTIONS.promo));
-await framer.shot(join(out, 'promo-marquee-1400x560.png'));
+// Edge's logo. The icon's largest file is 128px and has two flat colours:
+// enlarge it, then put the edges back between those two.
+await tab.size(300, 300, 1);
+const logo = await tab.run(`(async () => {
+  const img = Object.assign(new Image(), { src: ${JSON.stringify(icon)} });
+  await img.decode();
+  const big = new OffscreenCanvas(1200, 1200);
+  const c = big.getContext('2d');
+  c.imageSmoothingQuality = 'high';
+  c.drawImage(img, 0, 0, 1200, 1200);
+  const d = c.getImageData(0, 0, 1200, 1200);
+  const edge = (v) => Math.min(1, Math.max(0, (v - 0.5) * 5 + 0.5));
+  for (let i = 0; i < d.data.length; i += 4) {
+    const t = edge((d.data[i] - 51) / 204); // red: 51 in the blue, 255 in the yellow
+    [[51, 255], [107, 255], [239, 0]].forEach(([a, b], k) => (d.data[i + k] = a + (b - a) * t));
+    d.data[i + 3] = 255 * edge(d.data[i + 3] / 255);
+  }
+  c.putImageData(d, 0, 0);
+  const small = Object.assign(document.createElement('canvas'), { width: 300, height: 300 });
+  const s = small.getContext('2d');
+  s.imageSmoothingQuality = 'high';
+  s.drawImage(big, 0, 0, 300, 300);
+  return small.toDataURL('image/png').split(',')[1];
+})()`);
+writeFileSync(join(out, 'edge-logo-300x300.png'), Buffer.from(logo, 'base64'));
 
 writeFileSync(
   join(out, 'manifest.json'),
@@ -464,22 +417,20 @@ writeFileSync(
     {
       locale: 'en',
       // Upload in this order. Chrome, Edge and Firefox take the same 1280×800 set.
-      chrome: {
-        screenshots: files.map((s) => s.file),
+      screenshots: files.map((s) => s.file),
+      chromeAndEdge: {
         smallPromoTile: 'promo-small-440x280.png',
         marqueePromoTile: 'promo-marquee-1400x560.png',
       },
-      firefox: { screenshots: files.map((s) => s.file) },
+      edgeLogo: 'edge-logo-300x300.png',
       captions: Object.fromEntries(files.map((s) => [s.file, s.caption])),
     },
     null,
     2,
   ) + '\n',
 );
-console.log(`store/images/en: ${files.length} screenshots + 2 promo tiles`);
+console.log(`store/images/en: ${files.length} screenshots, 2 promo tiles, Edge logo`);
 
 proc.kill();
 await sleep(300);
-rmSync(profile, { recursive: true, force: true });
-if (process.env.KEEP_RAW) console.log('raw captures:', raw);
-else rmSync(raw, { recursive: true, force: true });
+rmSync(profile, { recursive: true, force: true, maxRetries: 20, retryDelay: 200 });

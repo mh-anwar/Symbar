@@ -1,30 +1,22 @@
 {
   "locale": "en",
-  "chrome": {
-    "screenshots": [
-      "screenshot-1-compose.png",
-      "screenshot-2-search.png",
-      "screenshot-3-dark.png",
-      "screenshot-4-popup.png",
-      "screenshot-5-settings.png"
-    ],
+  "screenshots": [
+    "screenshot-1-type.png",
+    "screenshot-2-search.png",
+    "screenshot-3-sets.png",
+    "screenshot-4-recent.png",
+    "screenshot-5-own.png"
+  ],
+  "chromeAndEdge": {
     "smallPromoTile": "promo-small-440x280.png",
     "marqueePromoTile": "promo-marquee-1400x560.png"
   },
-  "firefox": {
-    "screenshots": [
-      "screenshot-1-compose.png",
-      "screenshot-2-search.png",
-      "screenshot-3-dark.png",
-      "screenshot-4-popup.png",
-      "screenshot-5-settings.png"
-    ]
-  },
+  "edgeLogo": "edge-logo-300x300.png",
   "captions": {
-    "screenshot-1-compose.png": "Type é, ñ, → and € anywhere",
+    "screenshot-1-type.png": "Type é, ñ, → or € on any site",
     "screenshot-2-search.png": "Find any accent by name",
-    "screenshot-3-dark.png": "Math, arrows, Greek and money too",
-    "screenshot-4-popup.png": "Recent symbols, right by the box",
-    "screenshot-5-settings.png": "Add your own symbols and snippets"
+    "screenshot-3-sets.png": "Math, arrows, Greek and money too",
+    "screenshot-4-recent.png": "Recent symbols, right by the box",
+    "screenshot-5-own.png": "Add your own symbols and words"
   }
 }
