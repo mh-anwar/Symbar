@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.2.2
+
+- Find symbols by names like “plus-minus”, “squared” and “left arrow”. Pasting an accented capital puts that exact letter first.
+- Press Escape once to close the panel, even while searching. A dismissed quick popup stays closed.
+
 ## 2.2.1
 
 - Closing the panel now returns the cursor to your text box, even from the
