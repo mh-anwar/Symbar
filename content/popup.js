@@ -18,6 +18,7 @@
   let field = null;
   let showTimer = null;
   let hideTimer = null;
+  let requestId = 0;
 
   function alive() {
     try {
@@ -82,11 +83,14 @@
 
   function hide() {
     clearTimeout(showTimer);
+    requestId++;
+    field = null;
     if (host) host.style.setProperty('display', 'none', 'important');
   }
 
   async function show(target) {
     if (!alive()) return;
+    const id = requestId;
     let data;
     try {
       data = await api.storage.sync.get([
@@ -100,7 +104,8 @@
     } catch {
       return;
     }
-    if (data.popup_enabled !== true || document.activeElement !== target) return;
+    // Escape, scrolling or another focus change can cancel a read already in flight.
+    if (id !== requestId || data.popup_enabled !== true || document.activeElement !== target) return;
     const count = Math.min(20, Math.max(3, Number(data.popup_count) || 10));
     const list =
       data.popup_source === 'custom'
@@ -149,10 +154,10 @@
     (e) => {
       const target = e.composedPath ? e.composedPath()[0] : e.target;
       if (target === host) return;
+      clearTimeout(hideTimer);
+      hide();
       // Not into password boxes: nobody needs a symbol strip over a login form.
       if (!isEditable(target) || target.type === 'password') return;
-      clearTimeout(hideTimer);
-      clearTimeout(showTimer);
       showTimer = setTimeout(() => show(target), 250);
     },
     true,
