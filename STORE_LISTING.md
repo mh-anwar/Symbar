@@ -5,7 +5,6 @@ extension does.
 
 - Item: `hljljfcdpdhjnclioogdnekngnnfhnnk`, publisher account "polymathium"
 - https://chromewebstore.google.com/detail/symbar/hljljfcdpdhjnclioogdnekngnnfhnnk
-- 2.0.0 is live; 2.1.0 was submitted on 2026-12-13 and is in review.
 - Not on Firefox Add-ons or Edge Add-ons yet.
 
 Don't mention Google Docs or Slides here until that's been seen working in an
@@ -32,7 +31,7 @@ Click the Symbar icon or press Alt+Shift+S (Ctrl+Shift+S on a Mac) and pick one.
 What it has:
 
 - Sets for French, Spanish, German, Portuguese, Italian and other European accents, plus math, superscripts and subscripts, Greek, arrows, currency and punctuation
-- Search by name, like "e acute", "degree" or "squared"
+- Search by name, like "e acute", "left arrow", "plus-minus" or "squared"
 - The symbols you used recently
 - Your own symbols or short bits of text
 - Keyboard use: open it with the shortcut, type a name and press Enter, move with the arrow keys, close with Esc

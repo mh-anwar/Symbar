@@ -6,8 +6,7 @@ A browser extension for typing accents and symbols on any website: é, ñ, ü, �
 °, →, €, π, ², — and a few hundred more. Click the icon (or press
 Alt+Shift+S), pick a symbol, and it's typed where your cursor is.
 
-- [Chrome Web Store](https://chromewebstore.google.com/detail/symbar/hljljfcdpdhjnclioogdnekngnnfhnnk):
-  2.0.0 is live, 2.1.0 is in review.
+- [Chrome Web Store](https://chromewebstore.google.com/detail/symbar/hljljfcdpdhjnclioogdnekngnnfhnnk)
 - Website: [mohammadanwar.dev/extensions/symbar](https://mohammadanwar.dev/extensions/symbar)
 - Privacy policy: [mohammadanwar.dev/extensions/symbar/privacy](https://mohammadanwar.dev/extensions/symbar/privacy)
 
