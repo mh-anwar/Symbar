@@ -657,8 +657,9 @@
 
   async function choose(value, btn) {
     if (!value) return;
+    const panel = ui;
     const result = await typeOrCopy(value, tracker);
-    if (!ui) return;
+    if (ui !== panel) return;
     const shown = [...value].length > 12 ? 'it' : value;
     if (result === 'inserted') {
       count('insert');
