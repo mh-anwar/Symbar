@@ -56,7 +56,7 @@
    * Returns [{ symbol, name, set }].
    */
   function search(query, sets, limit = 80) {
-    const words = String(query).normalize('NFC').trim().split(/\s+/).filter(Boolean);
+    const words = String(query).normalize('NFC').replace(/([a-z0-9])-(?=[a-z0-9])/gi, '$1 ').trim().split(/\s+/).filter(Boolean);
     if (words.length === 0) return [];
     const seen = new Map();
     let order = 0;

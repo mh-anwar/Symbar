@@ -65,6 +65,7 @@ describe('search', () => {
   });
 
   it.each([
+    ['plus-minus', '±'], ['less-than or equal to', '≤'], ['minus-or-plus', '∓'],
     ['left arrow', '←'], ['arrow right', '→'], ['up arrow', '↑'], ['down arrow', '↓'],
     ['left right arrow', '↔'], ['up down arrow', '↕'], ['leftwards arrow', '←'],
     ['squared', '²'], ['squared plus', '⊞'], ['superscript two', '²'],
