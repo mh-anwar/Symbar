@@ -276,12 +276,6 @@
       } else if (e.key === 'ArrowDown') {
         e.preventDefault();
         grid.querySelector('.sym')?.focus();
-      } else if (e.key === 'Escape' && searchBox.value) {
-        e.preventDefault();
-        e.stopPropagation();
-        searchBox.value = '';
-        state.query = '';
-        render();
       }
     });
 
