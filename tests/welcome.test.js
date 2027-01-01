@@ -38,6 +38,22 @@ it('reopens the practice panel and inserts the first search result at the caret'
   input.dispatchEvent(new Event('input'));
   input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
   await vi.waitFor(() => expect(box.value).toBe('café!'));
-  SymbarToolbar.close();
+  box.setSelectionRange(4, 4);
+  document.dispatchEvent(new Event('selectionchange'));
+  input.focus();
+  input.value = 'squared';
+  input.dispatchEvent(new Event('input'));
+  input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+  await vi.waitFor(() => expect(box.value).toBe('café²!'));
+
+  // A single Esc should leave a search and restore the original insertion point.
+  box.setSelectionRange(3, 5);
+  document.dispatchEvent(new Event('selectionchange'));
+  input.focus();
+  input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+  expect(SymbarToolbar.isOpen()).toBe(false);
+  expect(document.activeElement).toBe(box);
+  expect(box.selectionStart).toBe(3);
+  expect(box.selectionEnd).toBe(5);
   attach.mockRestore();
 });
