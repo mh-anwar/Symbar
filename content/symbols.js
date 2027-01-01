@@ -1,5 +1,6 @@
 // Symbol sets for the toolbar, the search and Settings. Each item is
-// [symbol, name, extra search words]. Names come from Unicode, shortened.
+// [symbol, name, extra search words, optional preferred one-word alias].
+// Names come from Unicode, shortened.
 // Loaded as a plain script (content scripts and pages), so no imports here.
 globalThis.SymbarSymbols ??= [
   { id: "french", label: "French", items: [
@@ -473,7 +474,7 @@ globalThis.SymbarSymbols ??= [
   { id: "scripts", label: "Super & subscript", items: [
     ["⁰", "superscript zero", "power exponent"],
     ["¹", "superscript one", "power exponent"],
-    ["²", "superscript two", "power exponent squared"],
+    ["²", "superscript two", "power exponent", "squared"],
     ["³", "superscript three", "power exponent cubed"],
     ["⁴", "superscript four", "power exponent"],
     ["⁵", "superscript five", "power exponent"],
@@ -560,10 +561,10 @@ globalThis.SymbarSymbols ??= [
     ["Ω", "greek capital letter omega", ""],
   ] },
   { id: "arrows", label: "Arrows", items: [
-    ["←", "leftwards arrow", "left"],
-    ["→", "rightwards arrow", "right"],
-    ["↑", "upwards arrow", "up"],
-    ["↓", "downwards arrow", "down"],
+    ["←", "leftwards arrow", "", "left"],
+    ["→", "rightwards arrow", "", "right"],
+    ["↑", "upwards arrow", "", "up"],
+    ["↓", "downwards arrow", "", "down"],
     ["↔", "left right arrow", ""],
     ["↕", "up down arrow", ""],
     ["↖", "north west arrow", ""],
@@ -636,7 +637,7 @@ globalThis.SymbarSymbols ??= [
     ["¶", "pilcrow sign", "paragraph"],
     ["©", "copyright sign", ""],
     ["®", "registered sign", "trademark"],
-    ["™", "trade mark sign", ""],
+    ["™", "trade mark sign", "", "trademark"],
     ["°", "degree sign", "degrees temperature"],
     ["µ", "micro sign", ""],
     ["‰", "per mille sign", ""],

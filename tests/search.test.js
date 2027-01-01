@@ -59,13 +59,24 @@ describe('search', () => {
 
   it('typing the symbol finds it in either case, without unrelated matches', () => {
     expect(search('é')).toEqual(['é', 'É']);
+    expect(search('É')).toEqual(['É', 'é']);
+    expect(search('E\u0301')).toEqual(['É', 'é']);
+    expect(search('e\u0301')).toEqual(['é', 'É']);
+  });
+
+  it.each([
+    ['left arrow', '←'], ['arrow right', '→'], ['up arrow', '↑'], ['down arrow', '↓'],
+    ['left right arrow', '↔'], ['up down arrow', '↕'], ['leftwards arrow', '←'],
+    ['squared', '²'], ['squared plus', '⊞'], ['superscript two', '²'],
+    ['trademark', '™'], ['trade mark', '™'], ['registered trademark', '®'],
+  ])('puts the intended symbol first for Enter on "%s"', (query, expected) => {
+    expect(search(query, 1)).toEqual([expected]);
   });
 
   it('finds things by common names', () => {
     expect(search('degree')[0]).toBe('°');
     expect(search('euro')[0]).toBe('€');
     expect(search('em dash')[0]).toBe('—');
-    expect(search('squared')).toContain('²');
   });
 
   it('returns nothing for nonsense and for an empty query', () => {

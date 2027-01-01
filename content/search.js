@@ -24,26 +24,28 @@
 
   /**
    * Score one item against the query words; 0 = no match. Higher is better:
-   * the symbol itself, then whole-word matches, then prefixes.
+   * the symbol itself, then common aliases, whole-word matches and prefixes.
    */
   function scoreItem(item, words) {
-    const [symbol, name, extra] = item;
+    const [symbol, name, extra, alias] = item;
     const nameWords = fold(name).split(/[\s-]+/).filter(Boolean);
     const extraWords = fold(extra || '').split(/\s+/).filter(Boolean);
     const all = nameWords.concat(extraWords);
     let score = 0;
     for (const raw of words) {
       if (raw.toLowerCase() === symbol.toLowerCase()) {
-        score += 100;
+        score += raw === symbol ? 101 : 100;
         continue;
       }
       // A single symbol typed (é, →) only finds itself, not names with an "e".
       if ([...raw].length === 1 && !isAsciiWord(raw.toLowerCase())) return 0;
       const word = fold(raw);
       if (!isAsciiWord(word)) return 0;
-      if (nameWords.includes(word)) score += 10;
+      // Enter chooses the first result. Prefer "squared" (²) over "squared plus" (⊞).
+      if (alias === word) score += 11;
+      else if (nameWords.includes(word)) score += 10;
       else if (extraWords.includes(word)) score += 8;
-      else if (word.length > 1 && all.some((w) => w.startsWith(word))) score += 3;
+      else if (word.length > 1 && (alias?.startsWith(word) || all.some((w) => w.startsWith(word)))) score += 3;
       else return 0;
     }
     return score;
@@ -54,7 +56,7 @@
    * Returns [{ symbol, name, set }].
    */
   function search(query, sets, limit = 80) {
-    const words = String(query).trim().split(/\s+/).filter(Boolean);
+    const words = String(query).normalize('NFC').trim().split(/\s+/).filter(Boolean);
     if (words.length === 0) return [];
     const seen = new Map();
     let order = 0;
